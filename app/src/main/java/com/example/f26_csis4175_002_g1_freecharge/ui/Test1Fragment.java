@@ -14,24 +14,33 @@ import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentTest1Bindi
 
 public class Test1Fragment extends BaseFragment<FragmentTest1Binding> {
 
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        setupFragment(inflater, container, "Test1"); // Setting navigation, tool bar, binding
-
-        getBinding().btnMoveNextFragment.setOnClickListener(v->{
-            navController.navigate(R.id.action_testFragment1_to_testFragment2);
-        });
-
-        return getBinding().getRoot();
-    }
-
     /*
-    * Implementation for the abstract method to create the binding
-    * */
+     * Implementation for the abstract method to create the binding
+     * */
     @NonNull
     @Override
     protected FragmentTest1Binding createBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         return FragmentTest1Binding.inflate(inflater, container, false);
     }
+
+
+    /*
+     * The final onCreateView() method is automatically run in BaseFragment to set binding, navigation, toolbar.
+     */
+
+
+    /*
+     * Fragment-specific view logic (binding, navController, toolbar are ready here)
+     */
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState); // Not necessary at this moment. We may add something in the super onViewCreated.
+
+        setAppBarTitle("Test 1");
+
+        getBinding().btnMoveNextFragment.setOnClickListener(v -> {
+            navController.navigate(R.id.action_testFragment1_to_testFragment2);
+        });
+    }
+
 }
