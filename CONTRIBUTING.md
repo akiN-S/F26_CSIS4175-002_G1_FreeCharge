@@ -97,8 +97,11 @@ chore: add Room dependency
 
 - All changes go through a Pull Request.
 - **Target branch:** `dev` (feature branches) / `main` (release from `dev` only).
-- At least **1 approval** from the other member is required before merging.
-- The author merges the PR after approval.
+- Approval is **not required** by GitHub settings, but the team rule is:
+  - Always request a review from the other member.
+  - Merge after the other member approves.
+  - If there is no review within **24 hours**, the author may merge on their own and let the other member know.
+- The author merges the PR.
 - Merge method:
   - `feature/*` → `dev`: **Squash and merge**
   - `dev` → `main`: **Create a merge commit**
@@ -167,6 +170,8 @@ google-services.json
 
 - Branch protection is enabled on `main` and `dev`:
   - Require a pull request before merging
-  - Require 1 approval
+  - Required approvals: **0** (reviews are still expected; see Section 5)
+  - Require conversation resolution before merging
+  - Do not allow bypassing the above settings
   - Disallow force pushes and deletion
 - Automatically delete head branches after merge: **On**
