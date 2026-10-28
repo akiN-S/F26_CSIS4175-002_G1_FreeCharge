@@ -33,7 +33,7 @@ public abstract class BaseFragment <BindingT extends ViewBinding> extends Fragme
     /*
     * ViewBinding
     * */
-    // Generics VB can't use static methods such as VB.inflate, therefore it has to be implemetned in the extended class.
+    // Generics type BindingT can't use static methods such as BindingT.inflate, therefore it has to be implemetned in the extended class.
     @NonNull
     protected abstract BindingT createBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
