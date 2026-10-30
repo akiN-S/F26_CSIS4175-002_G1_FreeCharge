@@ -31,7 +31,8 @@ A reference guide to the naming conventions used in Android app development with
 | `PascalCase` | `MainActivity` | Classes, interfaces, enums |
 | `camelCase` | `userName` | Methods, fields, local variables, parameters |
 | `UPPER_SNAKE_CASE` | `MAX_RETRY_COUNT` | Constants (`static final`), enum values |
-| `lower_snake_case` | `activity_main.xml` | Resource files, resource names, view IDs |
+| `camelCase` (view IDs) | `tvTitle` | View IDs (`android:id`) |
+| `lower_snake_case` | `activity_main.xml` | Resource files, resource names |
 
 ---
 
@@ -217,29 +218,29 @@ The layout name mirrors the class that uses it.
 
 ## 7. View IDs
 
-Pattern: **`<prefix>_<description>`** in lower_snake_case.
+Pattern: **`<prefix><Description>`** in camelCase (lowercase prefix, then each word capitalized).
 
 | View | Prefix | Example |
 |---|---|---|
-| TextView | `tv_` | `tv_title` |
-| EditText | `et_` | `et_email` |
-| Button | `btn_` | `btn_save` |
-| ImageView | `iv_` | `iv_avatar` |
-| ImageButton | `ib_` | `ib_close` |
-| RecyclerView | `rv_` | `rv_notes` |
-| CheckBox | `cb_` | `cb_remember_me` |
-| RadioButton | `rb_` | `rb_option_a` |
-| Switch | `sw_` | `sw_notifications` |
-| Spinner | `sp_` | `sp_category` |
-| ProgressBar | `pb_` | `pb_loading` |
-| SeekBar | `sb_` | `sb_volume` |
-| Layout container (any ViewGroup) | `layout_` | `layout_header` |
-| Fragment container | `container_` | `container_main` |
+| TextView | `tv` | `tvTitle` |
+| EditText | `et` | `etEmail` |
+| Button | `btn` | `btnSave` |
+| ImageView | `iv` | `ivAvatar` |
+| ImageButton | `ib` | `ibClose` |
+| RecyclerView | `rv` | `rvNotes` |
+| CheckBox | `cb` | `cbRememberMe` |
+| RadioButton | `rb` | `rbOptionA` |
+| Switch | `sw` | `swNotifications` |
+| Spinner | `sp` | `spCategory` |
+| ProgressBar | `pb` | `pbLoading` |
+| SeekBar | `sb` | `sbVolume` |
+| Layout container (any ViewGroup) | `layout` | `layoutHeader` |
+| Fragment container | `container` | `containerMain` |
 | Toolbar | `toolbar` | `toolbar` |
-| FloatingActionButton | `fab_` | `fab_add_note` |
-| Menu item | `action_` | `action_settings` |
+| FloatingActionButton | `fab` | `fabAddNote` |
+| Menu item | `action` | `actionSettings` |
 
-Inside an `item_*.xml` layout, include the item name in the ID so it stays unique across the project: `tv_note_title`, not `tv_title`.
+Inside an `item_*.xml` layout, include the item name in the ID so it stays unique across the project: `tvNoteTitle`, not `tvTitle`.
 
 ---
 
@@ -407,7 +408,7 @@ Firestore model classes need a public no-argument constructor and `get<Name>()` 
 | Layout | `<type>_<name>` | `activity_main.xml` |
 | RecyclerView item layout | `item_<name>` | `item_note.xml` |
 | Drawable | `ic_` / `bg_` / `img_` / `selector_` / `shape_` | `ic_delete.xml` |
-| View ID | `<prefix>_<description>` | `tv_note_title` |
+| View ID | `<prefix><Description>` | `tvNoteTitle` |
 | String | `<category>_<description>` | `error_network` |
 | Color | `color_<role>` | `color_primary` |
 | Dimension | `<category>_<size>` | `spacing_medium` |
