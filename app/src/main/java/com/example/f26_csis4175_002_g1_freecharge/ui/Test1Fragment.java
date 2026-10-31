@@ -13,7 +13,6 @@ import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentTest1Binding;
 
 public class Test1Fragment extends BaseFragment<FragmentTest1Binding> {
-    int i; // Rulesets test 5
     /*
      * Implementation for the abstract method to create the binding
      * */
