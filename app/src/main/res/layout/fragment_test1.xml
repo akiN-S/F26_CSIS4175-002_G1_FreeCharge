@@ -23,6 +23,18 @@
             android:layout_height="wrap_content"
             android:text="Move to next fragment" />
 
+        <Button
+            android:id="@+id/btnAkito"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Move to Akito's work" />
+
+        <Button
+            android:id="@+id/btnAlex"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Move to Alex's work" />
+
     </LinearLayout>
 
 </FrameLayout>

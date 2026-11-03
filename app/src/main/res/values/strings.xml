@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">F26_CSIS4175-002_G1_FreeCharge</string>
+    <!-- Common -->
+    <string name="switch_mode">Switch mode</string>
+
+    <!-- Contributor -->
+    <string name="contributor_dashboard_title">Contributor Dashboard</string>
+    <string name="contributor_count_placeholder">–</string>
+    <string name="contributor_my_locations_label">My locations</string>
+    <string name="contributor_pending_reports_label">Pending reports</string>
+    <string name="contributor_add_location">+ Add new location</string>
+    <string name="contributor_my_locations">My outlet locations</string>
+    <string name="contributor_review_feedback">Review feedback</string>
 </resources>

@@ -13,6 +13,9 @@
         <action
             android:id="@+id/action_testFragment1_to_testFragment2"
             app:destination="@id/testFragment2" />
+        <action
+            android:id="@+id/action_testFragment1_to_contributorDashboardFragment"
+            app:destination="@id/contributorDashboardFragment" />
     </fragment>
 
     <fragment
@@ -20,5 +23,10 @@
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.Test2Fragment"
         android:label="fragment_test2"
         tools:layout="@layout/fragment_test2" />
+    <fragment
+        android:id="@+id/contributorDashboardFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.ContributorDashboardFragment"
+        android:label="fragment_contributor_dashboard"
+        tools:layout="@layout/fragment_contributor_dashboard" />
 
 </navigation>

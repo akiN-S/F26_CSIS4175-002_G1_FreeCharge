@@ -40,6 +40,10 @@ public class Test1Fragment extends BaseFragment<FragmentTest1Binding> {
         getBinding().btnMoveNextFragment.setOnClickListener(v -> {
             navController.navigate(R.id.action_testFragment1_to_testFragment2);
         });
+
+        getBinding().btnAkito.setOnClickListener(v -> {
+            navController.navigate(R.id.action_testFragment1_to_contributorDashboardFragment);
+        });
     }
 
 }
