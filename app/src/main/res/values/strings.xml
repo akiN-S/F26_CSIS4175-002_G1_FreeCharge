@@ -24,4 +24,8 @@
     <string name="error_password_mismatch">Passwords do not match.</string>
     <string name="msg_registration_success">Account created. You are now signed in.</string>
     <string name="error_registration_failed">Could not create your account. Check your details and connection, then try again.</string>
+    <string name="title_login">Log in</string>
+    <string name="error_password_required">Enter your password.</string>
+    <string name="msg_login_success">You are now signed in.</string>
+    <string name="error_login_failed">Could not sign in. Check your email, password, and connection, then try again.</string>
 </resources>
