@@ -32,4 +32,5 @@
     <string name="action_finder_mode">Finder mode (coming soon)</string>
     <string name="action_contributor_mode">Contributor mode</string>
     <string name="msg_needToLogin">Please log in to continue.</string>
+    <string name="action_sign_out">Sign out</string>
 </resources>

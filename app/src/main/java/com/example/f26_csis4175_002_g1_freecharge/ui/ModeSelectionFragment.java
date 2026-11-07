@@ -9,9 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.AuthRepository;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentModeSelectionBinding;
 
 public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBinding> {
+    private final AuthRepository authRepository = new AuthRepository();
+
     @NonNull
     @Override
     protected FragmentModeSelectionBinding createBinding(
@@ -26,6 +29,10 @@ public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBin
             return;
         }
         setAppBarTitle(getString(R.string.title_mode_selection));
+        getBinding().buttonSignOut.setOnClickListener(v -> {
+            authRepository.signOut();
+            navController.navigate(R.id.action_global_welcomeFragment);
+        });
         getBinding().buttonContributor.setOnClickListener(v -> {
             if (requireLogin() == null) {
                 return;

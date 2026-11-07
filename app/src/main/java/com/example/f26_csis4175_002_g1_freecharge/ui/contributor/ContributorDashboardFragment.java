@@ -29,6 +29,9 @@ public class ContributorDashboardFragment extends BaseFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState); // Not necessary at this moment. We may add something in the super onViewCreated.
 
+        if (requireLogin() == null) {
+            return;
+        }
         setAppBarTitle("Contributor Dashboard");
 
     }

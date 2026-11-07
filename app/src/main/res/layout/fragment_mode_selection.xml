@@ -31,4 +31,12 @@
 
 
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonSignOut"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/auth_content_spacing"
+        android:text="@string/action_sign_out" />
+
 </LinearLayout>

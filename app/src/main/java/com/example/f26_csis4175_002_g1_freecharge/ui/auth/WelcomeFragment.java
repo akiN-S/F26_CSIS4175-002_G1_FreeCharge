@@ -7,12 +7,15 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.navigation.NavOptions;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.AuthRepository;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentWelcomeBinding;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 
 public class WelcomeFragment extends BaseFragment<FragmentWelcomeBinding> {
+    private final AuthRepository authRepository = new AuthRepository();
 
     @NonNull
     @Override
@@ -27,6 +30,13 @@ public class WelcomeFragment extends BaseFragment<FragmentWelcomeBinding> {
             @NonNull View view,
             @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        if (authRepository.getCurrentUser() != null) {
+            NavOptions options = new NavOptions.Builder()
+                    .setPopUpTo(R.id.welcomeFragment, true)
+                    .build();
+            navController.navigate(R.id.modeSelectionFragment, null, options);
+            return;
+        }
         setAppBarTitle(getString(R.string.title_welcome));
         getBinding().buttonLogin.setOnClickListener(v ->
                 navController.navigate(R.id.action_welcomeFragment_to_loginFragment));
