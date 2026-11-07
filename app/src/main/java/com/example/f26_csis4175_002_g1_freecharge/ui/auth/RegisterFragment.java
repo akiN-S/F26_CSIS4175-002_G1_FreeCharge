@@ -77,7 +77,7 @@ public class RegisterFragment extends BaseFragment<FragmentRegisterBinding> {
                 binding.editPassword.setText("");
                 binding.editConfirmPassword.setText("");
                 showToast(R.string.msg_registration_success);
-                // Navigate to Mode Selection when its destination is added.
+                navController.navigate(R.id.action_registerFragment_to_modeSelectionFragment);
             } else {
                 showToast(R.string.error_registration_failed);
             }

@@ -28,4 +28,8 @@
     <string name="error_password_required">Enter your password.</string>
     <string name="msg_login_success">You are now signed in.</string>
     <string name="error_login_failed">Could not sign in. Check your email, password, and connection, then try again.</string>
+    <string name="title_mode_selection">Choose your mode</string>
+    <string name="action_finder_mode">Finder mode (coming soon)</string>
+    <string name="action_contributor_mode">Contributor mode</string>
+    <string name="msg_needToLogin">Please log in to continue.</string>
 </resources>

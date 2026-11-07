@@ -22,13 +22,25 @@
         android:id="@+id/loginFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.auth.LoginFragment"
         android:label="@string/title_login"
-        tools:layout="@layout/fragment_login" />
+        tools:layout="@layout/fragment_login">
+        <action
+            android:id="@+id/action_loginFragment_to_modeSelectionFragment"
+            app:destination="@id/modeSelectionFragment"
+            app:popUpTo="@id/welcomeFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/registerFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.auth.RegisterFragment"
         android:label="@string/title_register"
-        tools:layout="@layout/fragment_register" />
+        tools:layout="@layout/fragment_register">
+        <action
+            android:id="@+id/action_registerFragment_to_modeSelectionFragment"
+            app:destination="@id/modeSelectionFragment"
+            app:popUpTo="@id/welcomeFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/testFragment1"
@@ -54,4 +66,19 @@
         android:label="fragment_contributor_dashboard"
         tools:layout="@layout/fragment_contributor_dashboard" />
 
+    <fragment
+        android:id="@+id/modeSelectionFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.ModeSelectionFragment"
+        android:label="@string/title_mode_selection"
+        tools:layout="@layout/fragment_mode_selection">
+        <action
+            android:id="@+id/action_modeSelectionFragment_to_contributorDashboardFragment"
+            app:destination="@id/contributorDashboardFragment" />
+    </fragment>
+
+    <action
+        android:id="@+id/action_global_welcomeFragment"
+        app:destination="@id/welcomeFragment"
+        app:popUpTo="@id/nav_graph"
+        app:popUpToInclusive="true" />
 </navigation>

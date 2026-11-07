@@ -64,7 +64,7 @@ public class LoginFragment extends BaseFragment<FragmentLoginBinding> {
             if (task.isSuccessful()) {
                 binding.editPassword.setText("");
                 showToast(R.string.msg_login_success);
-                // Navigate to Mode Selection when its destination is added.
+                navController.navigate(R.id.action_loginFragment_to_modeSelectionFragment);
             } else {
                 showToast(R.string.error_login_failed);
             }
