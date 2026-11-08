@@ -30,28 +30,28 @@ public class LoginFragment extends BaseFragment<FragmentLoginBinding> {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setAppBarTitle(getString(R.string.title_login));
-        getBinding().buttonLogin.setOnClickListener(v -> signIn());
+        getBinding().btnLogin.setOnClickListener(v -> signIn());
     }
 
     private void signIn() {
         FragmentLoginBinding binding = getBinding();
-        String email = binding.editEmail.getText().toString().trim();
-        String password = binding.editPassword.getText().toString();
-        binding.editEmail.setError(null);
-        binding.editPassword.setError(null);
+        String email = binding.etEmail.getText().toString().trim();
+        String password = binding.etPassword.getText().toString();
+        binding.etEmail.setError(null);
+        binding.etPassword.setError(null);
 
         if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            binding.editEmail.setError(getString(R.string.error_email));
-            binding.editEmail.requestFocus();
+            binding.etEmail.setError(getString(R.string.error_email));
+            binding.etEmail.requestFocus();
             return;
         }
         if (password.isEmpty()) {
-            binding.editPassword.setError(getString(R.string.error_password_required));
-            binding.editPassword.requestFocus();
+            binding.etPassword.setError(getString(R.string.error_password_required));
+            binding.etPassword.requestFocus();
             return;
         }
 
-        binding.buttonLogin.setEnabled(false);
+        binding.btnLogin.setEnabled(false);
         showLoading();
         LifecycleOwner viewOwner = getViewLifecycleOwner();
         authRepository.signIn(email, password).addOnCompleteListener(task -> {
@@ -60,9 +60,9 @@ public class LoginFragment extends BaseFragment<FragmentLoginBinding> {
                 return;
             }
             hideLoading();
-            binding.buttonLogin.setEnabled(true);
+            binding.btnLogin.setEnabled(true);
             if (task.isSuccessful()) {
-                binding.editPassword.setText("");
+                binding.etPassword.setText("");
                 showToast(R.string.msg_login_success);
                 navController.navigate(R.id.action_loginFragment_to_modeSelectionFragment);
             } else {

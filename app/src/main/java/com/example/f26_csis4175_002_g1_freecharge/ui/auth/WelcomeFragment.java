@@ -30,6 +30,8 @@ public class WelcomeFragment extends BaseFragment<FragmentWelcomeBinding> {
             @NonNull View view,
             @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // skip login if user is already logged in
         if (authRepository.getCurrentUser() != null) {
             NavOptions options = new NavOptions.Builder()
                     .setPopUpTo(R.id.welcomeFragment, true)
@@ -38,9 +40,9 @@ public class WelcomeFragment extends BaseFragment<FragmentWelcomeBinding> {
             return;
         }
         setAppBarTitle(getString(R.string.title_welcome));
-        getBinding().buttonLogin.setOnClickListener(v ->
+        getBinding().btnLogin.setOnClickListener(v ->
                 navController.navigate(R.id.action_welcomeFragment_to_loginFragment));
-        getBinding().buttonRegister.setOnClickListener(v ->
+        getBinding().btnRegister.setOnClickListener(v ->
                 navController.navigate(R.id.action_welcomeFragment_to_registerFragment));
     }
 }

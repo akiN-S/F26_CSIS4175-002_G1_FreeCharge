@@ -47,97 +47,97 @@ public class AuthFlowTest {
 
     @Test
     public void welcomeOpensLoginAndBackReturnsToWelcome() {
-        onView(withId(R.id.buttonLogin)).perform(click());
-        onView(withId(R.id.editEmail)).check(matches(isDisplayed()));
+        onView(withId(R.id.btnLogin)).perform(click());
+        onView(withId(R.id.etEmail)).check(matches(isDisplayed()));
         pressBack();
-        onView(withId(R.id.buttonRegister)).check(matches(isDisplayed()));
+        onView(withId(R.id.btnRegister)).check(matches(isDisplayed()));
     }
 
     @Test
     public void welcomeOpensRegistrationAndBackReturnsToWelcome() {
         openRegistration();
-        onView(withId(R.id.editConfirmPassword)).check(matches(isDisplayed()));
+        onView(withId(R.id.etConfirmPassword)).check(matches(isDisplayed()));
         pressBack();
-        onView(withId(R.id.buttonLogin)).check(matches(isDisplayed()));
+        onView(withId(R.id.btnLogin)).check(matches(isDisplayed()));
     }
 
     @Test
     public void loginRejectsEmptyEmail() {
-        onView(withId(R.id.buttonLogin)).perform(click());
-        submit(R.id.buttonLogin);
-        assertError(R.id.editEmail, R.string.error_email);
+        onView(withId(R.id.btnLogin)).perform(click());
+        submit(R.id.btnLogin);
+        assertError(R.id.etEmail, R.string.error_email);
     }
 
     @Test
     public void loginRejectsMalformedEmail() {
-        onView(withId(R.id.buttonLogin)).perform(click());
-        enter(R.id.editEmail, "abc");
-        submit(R.id.buttonLogin);
-        assertError(R.id.editEmail, R.string.error_email);
+        onView(withId(R.id.btnLogin)).perform(click());
+        enter(R.id.etEmail, "abc");
+        submit(R.id.btnLogin);
+        assertError(R.id.etEmail, R.string.error_email);
     }
 
     @Test
     public void loginRejectsEmptyPassword() {
-        onView(withId(R.id.buttonLogin)).perform(click());
-        enter(R.id.editEmail, "test@example.com");
-        submit(R.id.buttonLogin);
-        assertError(R.id.editPassword, R.string.error_password_required);
+        onView(withId(R.id.btnLogin)).perform(click());
+        enter(R.id.etEmail, "test@example.com");
+        submit(R.id.btnLogin);
+        assertError(R.id.etPassword, R.string.error_password_required);
     }
 
     @Test
     public void registrationRejectsEmptyEmail() {
         openRegistration();
-        submit(R.id.buttonRegister);
-        assertError(R.id.editEmail, R.string.error_email);
+        submit(R.id.btnRegister);
+        assertError(R.id.etEmail, R.string.error_email);
     }
 
     @Test
     public void registrationRejectsMalformedEmail() {
         openRegistration();
-        enter(R.id.editEmail, "abc");
-        submit(R.id.buttonRegister);
-        assertError(R.id.editEmail, R.string.error_email);
+        enter(R.id.etEmail, "abc");
+        submit(R.id.btnRegister);
+        assertError(R.id.etEmail, R.string.error_email);
     }
 
     @Test
     public void registrationRejectsEmptyPassword() {
         openRegistration();
-        enter(R.id.editEmail, "test@example.com");
-        submit(R.id.buttonRegister);
-        assertError(R.id.editPassword, R.string.error_password_length);
+        enter(R.id.etEmail, "test@example.com");
+        submit(R.id.btnRegister);
+        assertError(R.id.etPassword, R.string.error_password_length);
     }
 
     @Test
     public void registrationRejectsShortPassword() {
         openRegistration();
-        enter(R.id.editEmail, "test@example.com");
-        enter(R.id.editPassword, "12345");
-        submit(R.id.buttonRegister);
-        assertError(R.id.editPassword, R.string.error_password_length);
+        enter(R.id.etEmail, "test@example.com");
+        enter(R.id.etPassword, "12345");
+        submit(R.id.btnRegister);
+        assertError(R.id.etPassword, R.string.error_password_length);
     }
 
     @Test
     public void registrationRejectsMismatchedConfirmation() {
         openRegistration();
-        enter(R.id.editEmail, "test@example.com");
-        enter(R.id.editPassword, "password123");
-        enter(R.id.editConfirmPassword, "different123");
-        submit(R.id.buttonRegister);
-        assertError(R.id.editConfirmPassword, R.string.error_password_mismatch);
-        onView(withId(R.id.buttonRegister)).check(matches(isEnabled()));
+        enter(R.id.etEmail, "test@example.com");
+        enter(R.id.etPassword, "password123");
+        enter(R.id.etConfirmPassword, "different123");
+        submit(R.id.btnRegister);
+        assertError(R.id.etConfirmPassword, R.string.error_password_mismatch);
+        onView(withId(R.id.btnRegister)).check(matches(isEnabled()));
     }
 
     @Test
     public void registrationRejectsEmptyConfirmation() {
         openRegistration();
-        enter(R.id.editEmail, "test@example.com");
-        enter(R.id.editPassword, "password123");
-        submit(R.id.buttonRegister);
-        assertError(R.id.editConfirmPassword, R.string.error_password_mismatch);
+        enter(R.id.etEmail, "test@example.com");
+        enter(R.id.etPassword, "password123");
+        submit(R.id.btnRegister);
+        assertError(R.id.etConfirmPassword, R.string.error_password_mismatch);
     }
 
     private void openRegistration() {
-        onView(withId(R.id.buttonRegister)).perform(click());
+        onView(withId(R.id.btnRegister)).perform(click());
     }
 
     private void enter(int id, String value) {
