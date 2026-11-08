@@ -190,6 +190,9 @@ When a change touches a shared file, keep the diff minimal and limited to the ta
 
 ## Git workflow
 
+- Follow `CONTRIBUTING.md` when recommending or creating branch names and commit messages.
+- Branch names use lowercase and hyphens with a work-type prefix: `feature/`, `fix/`, `refactor/`, `docs/`, or `chore/`.
+- Commit messages use `<type>: <short description>` in present tense, under approximately 50 characters. Types: `feat`, `fix`, `refactor`, `style`, `docs`, or `chore`.
 - Branches: `main` (release), `dev` (integration), `feature/*` (work).
 - Branch from `dev`; open PRs into `dev`. Never commit directly to `main` or `dev`.
 - Keep PRs small. Every PR is reviewed by the other team member.
