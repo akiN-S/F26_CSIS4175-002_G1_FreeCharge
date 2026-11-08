@@ -64,18 +64,18 @@ public class FeedbackAdapter extends RecyclerView.Adapter<FeedbackAdapter.ViewHo
         }
 
         void bind(@NonNull FeedbackItem item) {
-            binding.textLocationName.setText(item.getLocationName());
-            binding.textFeedbackType.setText(getTypeLabel(item.getType()));
-            binding.textComment.setText(item.getComment());
+            binding.tvFeedbackLocationName.setText(item.getLocationName());
+            binding.tvFeedbackType.setText(getTypeLabel(item.getType()));
+            binding.tvFeedbackComment.setText(item.getComment());
             boolean hasComment = item.getComment() != null
                     && !item.getComment().trim().isEmpty();
-            binding.textComment.setVisibility(hasComment ? View.VISIBLE : View.GONE);
+            binding.tvFeedbackComment.setVisibility(hasComment ? View.VISIBLE : View.GONE);
 
-            binding.buttonResolve.setEnabled(!item.isUpdating());
-            binding.buttonDismiss.setEnabled(!item.isUpdating());
-            binding.buttonResolve.setOnClickListener(v ->
+            binding.btnFeedbackResolve.setEnabled(!item.isUpdating());
+            binding.btnFeedbackDismiss.setEnabled(!item.isUpdating());
+            binding.btnFeedbackResolve.setOnClickListener(v ->
                     listener.onReview(item, OutletFeedback.ReviewStatus.RESOLVED));
-            binding.buttonDismiss.setOnClickListener(v ->
+            binding.btnFeedbackDismiss.setOnClickListener(v ->
                     listener.onReview(item, OutletFeedback.ReviewStatus.DISMISSED));
         }
 

@@ -6,20 +6,20 @@
     android:padding="@dimen/space_m">
 
     <TextView
-        android:id="@+id/textLocationName"
+        android:id="@+id/tvFeedbackLocationName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textSize="@dimen/text_title"
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/textFeedbackType"
+        android:id="@+id/tvFeedbackType"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_s" />
 
     <TextView
-        android:id="@+id/textComment"
+        android:id="@+id/tvFeedbackComment"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_s" />
@@ -31,13 +31,13 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/buttonResolve"
+            android:id="@+id/btnFeedbackResolve"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/feedback_resolve" />
 
         <Button
-            android:id="@+id/buttonDismiss"
+            android:id="@+id/btnFeedbackDismiss"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_s"

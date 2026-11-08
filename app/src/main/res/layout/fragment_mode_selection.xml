@@ -13,7 +13,7 @@
         android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/buttonContributor"
+        android:id="@+id/btnContributor"
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -22,7 +22,7 @@
         android:text="@string/action_contributor_mode" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/buttonFinder"
+        android:id="@+id/btnFinder"
         android:enabled="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
 
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/buttonSignOut"
+        android:id="@+id/btnSignOut"
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

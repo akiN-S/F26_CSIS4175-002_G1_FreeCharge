@@ -30,36 +30,36 @@ public class RegisterFragment extends BaseFragment<FragmentRegisterBinding> {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setAppBarTitle(getString(R.string.title_register));
-        getBinding().buttonRegister.setOnClickListener(v -> register());
+        getBinding().btnRegister.setOnClickListener(v -> register());
     }
 
     private void register() {
         FragmentRegisterBinding binding = getBinding();
-        String email = binding.editEmail.getText().toString().trim();
-        String password = binding.editPassword.getText().toString();
-        String confirmation = binding.editConfirmPassword.getText().toString();
+        String email = binding.etEmail.getText().toString().trim();
+        String password = binding.etPassword.getText().toString();
+        String confirmation = binding.etConfirmPassword.getText().toString();
 
-        binding.editEmail.setError(null);
-        binding.editPassword.setError(null);
-        binding.editConfirmPassword.setError(null);
+        binding.etEmail.setError(null);
+        binding.etPassword.setError(null);
+        binding.etConfirmPassword.setError(null);
 
         if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            binding.editEmail.setError(getString(R.string.error_email));
-            binding.editEmail.requestFocus();
+            binding.etEmail.setError(getString(R.string.error_email));
+            binding.etEmail.requestFocus();
             return;
         }
         if (password.length() < 6) {
-            binding.editPassword.setError(getString(R.string.error_password_length));
-            binding.editPassword.requestFocus();
+            binding.etPassword.setError(getString(R.string.error_password_length));
+            binding.etPassword.requestFocus();
             return;
         }
         if (!password.equals(confirmation)) {
-            binding.editConfirmPassword.setError(getString(R.string.error_password_mismatch));
-            binding.editConfirmPassword.requestFocus();
+            binding.etConfirmPassword.setError(getString(R.string.error_password_mismatch));
+            binding.etConfirmPassword.requestFocus();
             return;
         }
 
-        binding.buttonRegister.setEnabled(false);
+        binding.btnRegister.setEnabled(false);
         showLoading();
 
         // new concept of LifecycleOwner
@@ -72,10 +72,10 @@ public class RegisterFragment extends BaseFragment<FragmentRegisterBinding> {
                 return;
             }
             hideLoading();
-            binding.buttonRegister.setEnabled(true);
+            binding.btnRegister.setEnabled(true);
             if (task.isSuccessful()) {
-                binding.editPassword.setText("");
-                binding.editConfirmPassword.setText("");
+                binding.etPassword.setText("");
+                binding.etConfirmPassword.setText("");
                 showToast(R.string.msg_registration_success);
                 navController.navigate(R.id.action_registerFragment_to_modeSelectionFragment);
             } else {

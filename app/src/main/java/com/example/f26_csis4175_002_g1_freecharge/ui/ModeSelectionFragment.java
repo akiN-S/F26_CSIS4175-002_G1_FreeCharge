@@ -29,11 +29,11 @@ public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBin
             return;
         }
         setAppBarTitle(getString(R.string.title_mode_selection));
-        getBinding().buttonSignOut.setOnClickListener(v -> {
+        getBinding().btnSignOut.setOnClickListener(v -> {
             authRepository.signOut();
             navController.navigate(R.id.action_global_welcomeFragment);
         });
-        getBinding().buttonContributor.setOnClickListener(v -> {
+        getBinding().btnContributor.setOnClickListener(v -> {
             if (requireLogin() == null) {
                 return;
             }

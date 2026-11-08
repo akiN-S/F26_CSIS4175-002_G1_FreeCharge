@@ -48,9 +48,9 @@ public class FeedbackManagementFragment
 
         setAppBarTitle(getString(R.string.title_feedback_management));
         adapter = new FeedbackAdapter(this::updateStatus);
-        getBinding().recyclerFeedback.setLayoutManager(
+        getBinding().rvFeedback.setLayoutManager(
                 new LinearLayoutManager(requireContext()));
-        getBinding().recyclerFeedback.setAdapter(adapter);
+        getBinding().rvFeedback.setAdapter(adapter);
 
         observePendingFeedback(ownerUid);
     }
@@ -75,7 +75,7 @@ public class FeedbackManagementFragment
     private void displayFeedback(@NonNull QuerySnapshot snapshot) {
         List<FeedbackItem> items = createFeedbackItems(snapshot);
         adapter.setItems(items);
-        getBinding().textEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        getBinding().tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @NonNull
@@ -117,7 +117,7 @@ public class FeedbackManagementFragment
             feedbackListener.remove();
             feedbackListener = null;
         }
-        getBinding().recyclerFeedback.setAdapter(null);
+        getBinding().rvFeedback.setAdapter(null);
         adapter = null;
         latestSnapshot = null;
         updatingIds.clear();

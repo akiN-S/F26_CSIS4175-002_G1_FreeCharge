@@ -50,12 +50,12 @@ public class SubmitFeedbackFragment
 
         if (locationId == null || locationId.trim().isEmpty()
                 || locationId.contains("/")) {
-            getBinding().buttonSubmit.setEnabled(false);
+            getBinding().btnSubmit.setEnabled(false);
             showToast(R.string.feedback_missing_location);
             return;
         }
 
-        getBinding().buttonSubmit.setOnClickListener(v -> submitFeedback());
+        getBinding().btnSubmit.setOnClickListener(v -> submitFeedback());
     }
 
     private void submitFeedback() {
@@ -63,12 +63,12 @@ public class SubmitFeedbackFragment
             return;
         }
 
-        int selectedPosition = getBinding().spinnerFeedbackType.getSelectedItemPosition();
+        int selectedPosition = getBinding().spFeedbackType.getSelectedItemPosition();
         OutletFeedback.Type type = feedbackTypes[selectedPosition];
-        String comment = getBinding().editComment.getText().toString().trim();
+        String comment = getBinding().etComment.getText().toString().trim();
         Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
 
-        getBinding().buttonSubmit.setEnabled(false);
+        getBinding().btnSubmit.setEnabled(false);
         showLoading();
 
         // The repository reads the location and sets owner, name, PENDING and server time.
@@ -80,7 +80,7 @@ public class SubmitFeedbackFragment
                     }
 
                     hideLoading();
-                    getBinding().buttonSubmit.setEnabled(true);
+                    getBinding().btnSubmit.setEnabled(true);
 
                     if (task.isSuccessful()) {
                         showToast(R.string.feedback_submit_success);
