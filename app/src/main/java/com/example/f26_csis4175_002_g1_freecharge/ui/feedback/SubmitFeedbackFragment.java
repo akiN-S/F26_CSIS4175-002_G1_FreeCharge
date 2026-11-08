@@ -48,7 +48,8 @@ public class SubmitFeedbackFragment
         Bundle arguments = getArguments();
         locationId = arguments == null ? null : arguments.getString("locationId");
 
-        if (locationId == null || locationId.trim().isEmpty()
+        if (locationId == null
+                || locationId.trim().isEmpty()
                 || locationId.contains("/")) {
             getBinding().btnSubmit.setEnabled(false);
             showToast(R.string.feedback_missing_location);
@@ -71,6 +72,7 @@ public class SubmitFeedbackFragment
         getBinding().btnSubmit.setEnabled(false);
         showLoading();
 
+        // Submit feedback to the server.
         // The repository reads the location and sets owner, name, PENDING and server time.
         repository.submitFeedback(locationId, type, comment)
                 .addOnCompleteListener(task -> {

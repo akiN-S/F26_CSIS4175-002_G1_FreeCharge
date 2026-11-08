@@ -30,6 +30,8 @@ public class WelcomeFragment extends BaseFragment<FragmentWelcomeBinding> {
             @NonNull View view,
             @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // skip login if user is already logged in
         if (authRepository.getCurrentUser() != null) {
             NavOptions options = new NavOptions.Builder()
                     .setPopUpTo(R.id.welcomeFragment, true)
