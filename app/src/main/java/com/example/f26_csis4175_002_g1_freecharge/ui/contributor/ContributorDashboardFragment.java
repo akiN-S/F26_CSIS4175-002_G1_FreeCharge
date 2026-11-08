@@ -16,7 +16,7 @@ import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentTest2Bindi
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 
 
-public class ContributorDashboardFragment extends BaseFragment {
+public class ContributorDashboardFragment extends BaseFragment<FragmentContributorDashboardBinding> {
 
     @NonNull
     @Override
@@ -32,7 +32,12 @@ public class ContributorDashboardFragment extends BaseFragment {
         if (requireLogin() == null) {
             return;
         }
-        setAppBarTitle("Contributor Dashboard");
+        setAppBarTitle(getString(R.string.contributor_dashboard_title));
+        getBinding().buttonFeedback.setOnClickListener(v -> {
+            if (requireLogin() == null) return;
+            navController.navigate(
+                    R.id.action_contributorDashboardFragment_to_feedbackManagementFragment);
+        });
 
     }
 }
