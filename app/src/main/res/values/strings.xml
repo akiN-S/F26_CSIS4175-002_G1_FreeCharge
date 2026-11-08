@@ -33,4 +33,18 @@
     <string name="action_contributor_mode">Contributor mode</string>
     <string name="msg_needToLogin">Please log in to continue.</string>
     <string name="action_sign_out">Sign out</string>
+    <!-- Feedback -->
+    <string name="title_submit_feedback">Submit feedback</string>
+    <string name="feedback_type_label">Feedback type</string>
+    <string name="feedback_comment_hint">Comment (optional)</string>
+    <string name="feedback_submit_button">Submit feedback</string>
+    <string name="feedback_missing_location">Location information is missing or invalid.</string>
+    <string name="feedback_submit_success">Feedback submitted.</string>
+    <string name="feedback_submit_failed">Could not submit feedback. Check that the location still exists and try again.</string>
+    <string-array name="feedback_type_options">
+        <item>Working</item>
+        <item>Not working</item>
+        <item>Outlet removed</item>
+        <item>Wrong information</item>
+    </string-array>
 </resources>

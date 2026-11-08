@@ -76,6 +76,20 @@
             app:destination="@id/contributorDashboardFragment" />
     </fragment>
 
+    <fragment
+        android:id="@+id/submitFeedbackFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.feedback.SubmitFeedbackFragment"
+        android:label="@string/title_submit_feedback"
+        tools:layout="@layout/fragment_submit_feedback">
+        <argument
+            android:name="locationId"
+            app:argType="string" />
+    </fragment>
+
+    <action
+        android:id="@+id/action_global_submitFeedbackFragment"
+        app:destination="@id/submitFeedbackFragment" />
+
     <action
         android:id="@+id/action_global_welcomeFragment"
         app:destination="@id/welcomeFragment"
