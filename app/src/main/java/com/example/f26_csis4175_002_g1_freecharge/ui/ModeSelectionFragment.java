@@ -29,16 +29,20 @@ public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBin
             return;
         }
         setAppBarTitle(getString(R.string.title_mode_selection));
-        getBinding().btnSignOut.setOnClickListener(v -> {
-            authRepository.signOut();
-            navController.navigate(R.id.action_global_welcomeFragment);
-        });
-        getBinding().btnContributor.setOnClickListener(v -> {
-            if (requireLogin() == null) {
-                return;
-            }
-            navController.navigate(
-                    R.id.action_modeSelectionFragment_to_contributorDashboardFragment);
-        });
+        getBinding().btnSignOut.setOnClickListener(v -> signOut());
+        getBinding().btnContributor.setOnClickListener(v -> openContributorMode());
+    }
+
+    private void signOut() {
+        authRepository.signOut();
+        navController.navigate(R.id.action_global_welcomeFragment);
+    }
+
+    private void openContributorMode() {
+        if (requireLogin() == null) {
+            return;
+        }
+        navController.navigate(
+                R.id.action_modeSelectionFragment_to_contributorDashboardFragment);
     }
 }
