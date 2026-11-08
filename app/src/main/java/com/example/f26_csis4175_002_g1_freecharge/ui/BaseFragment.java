@@ -22,6 +22,8 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.viewbinding.ViewBinding;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 
@@ -146,15 +148,15 @@ public abstract class BaseFragment <BindingT extends ViewBinding> extends Fragme
     /*
      * Check login status.
      */
-//    @Nullable
-//    protected String requireLogin() {
-//        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-//        if (user == null) {
-//            Toast.makeText(requireContext(), getString(R.string.msg_needToLogin), Toast.LENGTH_SHORT).show();
-//            NavHostFragment.findNavController(this).navigate(R.id.action_global_welcomeFragment);
-//            return null;
-//        }
-//        return user.getUid();
-//    }
+    @Nullable
+    protected String requireLogin() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            Toast.makeText(requireContext(), getString(R.string.msg_needToLogin), Toast.LENGTH_SHORT).show();
+            NavHostFragment.findNavController(this).navigate(R.id.action_global_welcomeFragment);
+            return null;
+        }
+        return user.getUid();
+    }
 
 }

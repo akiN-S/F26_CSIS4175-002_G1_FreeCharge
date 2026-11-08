@@ -11,4 +11,26 @@
     <string name="contributor_add_location">+ Add new location</string>
     <string name="contributor_my_locations">My outlet locations</string>
     <string name="contributor_review_feedback">Review feedback</string>
+    <!-- Auth -->
+    <string name="title_welcome">Welcome to FreeCharge</string>
+    <string name="action_login">Log in</string>
+    <string name="action_register">Create account</string>
+    <string name="title_register">Create account</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm password</string>
+    <string name="error_email">Enter a valid email address.</string>
+    <string name="error_password_length">Use at least 6 characters.</string>
+    <string name="error_password_mismatch">Passwords do not match.</string>
+    <string name="msg_registration_success">Account created. You are now signed in.</string>
+    <string name="error_registration_failed">Could not create your account. Check your details and connection, then try again.</string>
+    <string name="title_login">Log in</string>
+    <string name="error_password_required">Enter your password.</string>
+    <string name="msg_login_success">You are now signed in.</string>
+    <string name="error_login_failed">Could not sign in. Check your email, password, and connection, then try again.</string>
+    <string name="title_mode_selection">Choose your mode</string>
+    <string name="action_finder_mode">Finder mode (coming soon)</string>
+    <string name="action_contributor_mode">Contributor mode</string>
+    <string name="msg_needToLogin">Please log in to continue.</string>
+    <string name="action_sign_out">Sign out</string>
 </resources>
