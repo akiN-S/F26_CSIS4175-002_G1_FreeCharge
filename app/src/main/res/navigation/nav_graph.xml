@@ -76,6 +76,9 @@
         android:label="@string/title_mode_selection"
         tools:layout="@layout/fragment_mode_selection">
         <action
+            android:id="@+id/action_modeSelectionFragment_to_findLocationsFragment"
+            app:destination="@id/findLocationsFragment" />
+        <action
             android:id="@+id/action_modeSelectionFragment_to_contributorDashboardFragment"
             app:destination="@id/contributorDashboardFragment" />
     </fragment>
@@ -95,6 +98,12 @@
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.feedback.FeedbackManagementFragment"
         android:label="@string/title_feedback_management"
         tools:layout="@layout/fragment_feedback_management" />
+
+    <fragment
+        android:id="@+id/findLocationsFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.finder.FindLocationsFragment"
+        android:label="@string/finder_title"
+        tools:layout="@layout/fragment_find_locations" />
 
     <action
         android:id="@+id/action_global_submitFeedbackFragment"

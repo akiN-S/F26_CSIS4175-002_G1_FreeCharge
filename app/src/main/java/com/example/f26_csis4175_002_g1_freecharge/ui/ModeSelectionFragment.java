@@ -29,8 +29,14 @@ public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBin
             return;
         }
         setAppBarTitle(getString(R.string.title_mode_selection));
+        getBinding().btnFinder.setOnClickListener(v -> openFinderMode());
         getBinding().btnSignOut.setOnClickListener(v -> signOut());
         getBinding().btnContributor.setOnClickListener(v -> openContributorMode());
+    }
+
+    private void openFinderMode() {
+        if (requireLogin() == null) return;
+        navController.navigate(R.id.action_modeSelectionFragment_to_findLocationsFragment);
     }
 
     private void signOut() {

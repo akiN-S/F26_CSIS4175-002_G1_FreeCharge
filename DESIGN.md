@@ -778,38 +778,41 @@ Work is divided **by feature**. Each member owns a feature end to end, from the 
 
 ### 11.3 Alex Kim — Authentication, mode selection, Finder, favourites, and feedback
 
+Status checked against the current working tree on 2026-11-14, including the existing local edit to `FeedbackRepository.java`. **Implemented** means present in source, not verified at runtime. Firestore rules and indexes files are absent from this repository; deployed backend configuration was not inspected. Android Studio and Firebase testing remain outstanding.
+
 #### Firebase Authentication and mode selection
 
-| Module or file | Responsibility |
-|---|---|
-| `ui/auth/WelcomeFragment.java` | Provide navigation to registration and login. |
-| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. |
-| `ui/auth/LoginFragment.java` and `fragment_login.xml` | Sign users in with Firebase email/password authentication. |
-| `ui/auth/RegisterFragment.java` and `fragment_register.xml` | Create Firebase accounts and validate registration input. |
-| `data/firebase/AuthRepository.java` | Wrap sign-in, registration, sign-out, current-user, and UID operations. |
+| Module or file | Responsibility | Work done |
+|---|---|---|
+| `ui/auth/WelcomeFragment.java` | Provide navigation to registration and login. | Implemented: login/register navigation and automatic navigation for signed-in users. |
+| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. | Partial: Contributor Mode and sign-out work in code; Finder button has no navigation handler or destination. |
+| `ui/auth/LoginFragment.java` and `fragment_login.xml` | Sign users in with Firebase email/password authentication. | Implemented: email/password validation, Firebase sign-in, loading/error feedback, and navigation. |
+| `ui/auth/RegisterFragment.java` and `fragment_register.xml` | Create Firebase accounts and validate registration input. | Implemented: email, password length, and confirmation validation; Firebase registration and navigation. |
+| `data/firebase/AuthRepository.java` | Wrap sign-in, registration, sign-out, current-user, and UID operations. | Implemented: registration, sign-in, sign-out, current-user, and UID wrappers. |
 
 #### Finder screens, search, and favourites
 
-| Module or file | Responsibility |
-|---|---|
-| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. |
-| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. |
-| `util/LocationFilter.java` | Client-side text search and seat, availability, and favourites filters (section 4.6). |
-| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. |
-| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.7). |
+| Module or file | Responsibility | Work done |
+|---|---|---|
+| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. | Not started: fragment and layout are absent. |
+| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Not started: Finder list fragment and adapter are absent. |
+| `util/LocationFilter.java` | Client-side text search and seat, availability, and favourites filters (section 4.6). | Not started: filter utility is absent. |
+| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Not started: location-details fragment is absent; photo, favourite, and quick-feedback actions remain. |
+| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.7). | Not started: repository and stale-favourite cleanup are absent. |
 
 #### Feedback (submission and management)
 
-| Module or file | Responsibility |
-|---|---|
-| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. |
-| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. |
-| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. |
+| Module or file | Responsibility | Work done |
+|---|---|---|
+| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. | Partial: form supports all four types, optional comments, locationId validation, and submission; Finder entry points and separate quick-feedback buttons remain. |
+| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. | Implemented in code: pending list, resolve/dismiss actions, error handling, and listener cleanup; backend rules/index and runtime verification remain. |
+| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. | Implemented in code: parent-location read, denormalized owner/name, PENDING, server timestamp, pending collection-group query, and status-only updates; backend rules/index and runtime verification remain. |
 
 #### Alex testing and documentation
 
 - Test authentication, mode switching, Finder map and list consistency, search and filters, offline behaviour, favourites across two devices, stale-favourite cleanup, feedback submission, and feedback review permissions.
 - Explain Firebase Authentication, UID relationships, Firestore snapshot listeners and offline persistence, denormalization, collection-group queries, Maps callbacks, and Security Rules in the report and presentation.
+
 
 ### 11.4 Interfaces agreed in week 1
 
