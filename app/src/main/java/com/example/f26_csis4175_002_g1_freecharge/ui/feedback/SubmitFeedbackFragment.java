@@ -56,11 +56,29 @@ public class SubmitFeedbackFragment
             return;
         }
 
+        if (savedInstanceState == null && arguments != null) {
+            String selectedType = arguments.getString("feedbackType");
+            for (int i = 0; i < feedbackTypes.length; i++) {
+                if (feedbackTypes[i].name().equals(selectedType)) {
+                    getBinding().spFeedbackType.setSelection(i);
+                    break;
+                }
+            }
+        }
+        if (arguments != null && arguments.getBoolean("sampleMode")) {
+            getBinding().tvSampleNotice.setVisibility(View.VISIBLE);
+        }
         getBinding().btnSubmit.setOnClickListener(v -> submitFeedback());
     }
 
     private void submitFeedback() {
         if (requireLogin() == null) {
+            return;
+        }
+
+        if (getArguments() != null && getArguments().getBoolean("sampleMode")) {
+            showToast(R.string.feedback_sample_success);
+            navController.popBackStack();
             return;
         }
 

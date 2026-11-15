@@ -91,6 +91,8 @@
         <argument
             android:name="locationId"
             app:argType="string" />
+        <argument android:name="feedbackType" app:argType="string" android:defaultValue="WORKING" />
+        <argument android:name="sampleMode" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
     <fragment
@@ -103,7 +105,20 @@
         android:id="@+id/findLocationsFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.finder.FindLocationsFragment"
         android:label="@string/finder_title"
-        tools:layout="@layout/fragment_find_locations" />
+        tools:layout="@layout/fragment_find_locations">
+        <action android:id="@+id/action_findLocationsFragment_to_locationDetailFragment"
+            app:destination="@id/locationDetailFragment" />
+    </fragment>
+
+    <fragment android:id="@+id/locationDetailFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.finder.LocationDetailFragment"
+        android:label="@string/finder_detail_title"
+        tools:layout="@layout/fragment_location_detail">
+        <argument android:name="locationId" app:argType="string" />
+        <argument android:name="isFavorite" app:argType="boolean" android:defaultValue="false" />
+        <action android:id="@+id/action_locationDetailFragment_to_submitFeedbackFragment"
+            app:destination="@id/submitFeedbackFragment" />
+    </fragment>
 
     <action
         android:id="@+id/action_global_submitFeedbackFragment"
