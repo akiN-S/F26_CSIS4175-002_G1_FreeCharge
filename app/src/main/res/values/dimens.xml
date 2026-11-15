@@ -49,4 +49,8 @@
     <dimen name="divider_height">1dp</dimen>
     <dimen name="stroke_width">1dp</dimen>
 
+    <!-- Auth -->
+    <dimen name="auth_screen_padding">24dp</dimen>
+    <dimen name="auth_content_spacing">32dp</dimen>
+    <dimen name="auth_button_spacing">12dp</dimen>
 </resources>
