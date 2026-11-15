@@ -815,6 +815,7 @@ Location-read dependency: `data/firebase/LocationRepository.java` now provides `
 - Test authentication, mode switching, Finder map and list consistency, search and filters, offline behaviour, favourites across two devices, stale-favourite cleanup, feedback submission, and feedback review permissions.
 - Explain Firebase Authentication, UID relationships, Firestore snapshot listeners and offline persistence, denormalization, collection-group queries, Maps callbacks, and Security Rules in the report and presentation.
 
+
 ### 11.4 Interfaces agreed in week 1
 
 These boundaries are fixed early so both members can work in parallel:
