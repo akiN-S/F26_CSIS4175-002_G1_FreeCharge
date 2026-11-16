@@ -20,12 +20,19 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHo
         void onToggle(@NonNull String locationId);
     }
 
+    public interface LocationListener {
+        void onOpen(@NonNull String locationId);
+    }
+
     private final FavoriteListener listener;
+    private final LocationListener locationListener;
     private final List<ChargingLocation> items = new ArrayList<>();
     private final Set<String> favoriteIds = new HashSet<>();
 
-    public LocationAdapter(@NonNull FavoriteListener listener) {
+    public LocationAdapter(@NonNull FavoriteListener listener,
+                           @NonNull LocationListener locationListener) {
         this.listener = listener;
+        this.locationListener = locationListener;
     }
 
     /** Replaces the displayed locations and refreshes their favourite stars. */
@@ -44,7 +51,7 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHo
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemLocationBinding binding = ItemLocationBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(binding, listener);
+        return new ViewHolder(binding, listener, locationListener);
     }
 
     @Override
@@ -62,13 +69,18 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHo
         private final ItemLocationBinding binding;
         private final FavoriteListener listener;
 
-        ViewHolder(@NonNull ItemLocationBinding binding, @NonNull FavoriteListener listener) {
+        private final LocationListener locationListener;
+
+        ViewHolder(@NonNull ItemLocationBinding binding, @NonNull FavoriteListener listener,
+                   @NonNull LocationListener locationListener) {
             super(binding.getRoot());
             this.binding = binding;
             this.listener = listener;
+            this.locationListener = locationListener;
         }
 
         void bind(@NonNull ChargingLocation item, boolean favorite) {
+            binding.getRoot().setOnClickListener(v -> locationListener.onOpen(item.getId()));
             binding.tvName.setText(item.getPlaceName());
             binding.tvAddress.setText(item.getAddress());
             binding.tvNeighbourhood.setText(item.getNeighbourhood());

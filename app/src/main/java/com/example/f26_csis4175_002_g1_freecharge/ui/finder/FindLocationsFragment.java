@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentFindLocationsBinding;
@@ -49,7 +48,21 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
             if (requireLogin() == null) return;
             if (!favoriteIds.add(id)) favoriteIds.remove(id);
             displayLocations();
+        }, id -> {
+            if (requireLogin() == null) return;
+            Bundle arguments = new Bundle();
+            arguments.putString("locationId", id);
+            arguments.putBoolean(LocationDetailFragment.ARG_FAVORITE, favoriteIds.contains(id));
+            navController.navigate(R.id.action_findLocationsFragment_to_locationDetailFragment, arguments);
         });
+        getParentFragmentManager().setFragmentResultListener(
+                LocationDetailFragment.RESULT_FAVORITE, getViewLifecycleOwner(), (key, result) -> {
+                    String id = result.getString("locationId");
+                    if (id == null) return;
+                    if (result.getBoolean(LocationDetailFragment.ARG_FAVORITE)) favoriteIds.add(id);
+                    else favoriteIds.remove(id);
+                    displayLocations();
+                });
         getBinding().rvLocations.setLayoutManager(new LinearLayoutManager(requireContext()));
         getBinding().rvLocations.setAdapter(adapter);
         getBinding().etSearch.addTextChangedListener(new TextWatcher() {
@@ -75,26 +88,7 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
 
     private void loadSamples() {
         allLocations.clear();
-        allLocations.add(sample("sample-library", R.string.finder_sample_library,
-                R.string.finder_sample_library_address, R.string.finder_sample_downtown, true, true));
-        allLocations.add(sample("sample-centre", R.string.finder_sample_centre,
-                R.string.finder_sample_centre_address, R.string.finder_sample_uptown, true, false));
-        allLocations.add(sample("sample-lobby", R.string.finder_sample_lobby,
-                R.string.finder_sample_lobby_address, R.string.finder_sample_downtown, false, true));
-    }
-
-    @NonNull
-    private ChargingLocation sample(@NonNull String id, @StringRes int name,
-                                    @StringRes int address, @StringRes int neighbourhood,
-                                    boolean seat, boolean available) {
-        ChargingLocation location = new ChargingLocation();
-        location.setId(id);
-        location.setPlaceName(getString(name));
-        location.setAddress(getString(address));
-        location.setNeighbourhood(getString(neighbourhood));
-        location.setHasSeat(seat);
-        location.setAvailable(available);
-        return location;
+        allLocations.addAll(SampleLocations.create(requireContext()));
     }
 
     private void displayLocations() {

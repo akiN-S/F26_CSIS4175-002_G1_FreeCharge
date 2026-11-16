@@ -59,6 +59,8 @@
     <string name="feedback_type_removed">Outlet removed</string>
     <string name="feedback_type_wrong_information">Wrong information</string>
     <string name="feedback_type_unknown">Unknown feedback type</string>
+    <string name="feedback_sample_notice">Sample feedback: submitting here does not send a report.</string>
+    <string name="feedback_sample_success">Sample feedback completed. No report was sent.</string>
     <!-- Finder -->
     <string name="finder_title">Find outlets</string>
     <string name="finder_sample_notice">Sample locations. Favourite selections are temporary.</string>
@@ -84,4 +86,11 @@
     <string name="finder_sample_lobby_address">300 Example Road</string>
     <string name="finder_sample_downtown">Downtown</string>
     <string name="finder_sample_uptown">Uptown</string>
+    <string name="finder_detail_title">Location details</string>
+    <string name="finder_detail_missing">Location not found. Return to the list and choose a location.</string>
+    <string name="finder_sample_description">Sample outlet near the seating area. Details are for demonstration only.</string>
+    <string name="finder_photo_pending">Location photo coming soon</string>
+    <string name="finder_working">Working</string>
+    <string name="finder_not_working">Not working</string>
+    <string name="finder_report">Report a problem</string>
 </resources>
