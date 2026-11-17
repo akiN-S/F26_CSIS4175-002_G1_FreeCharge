@@ -28,6 +28,21 @@
     <string name="contributor_save_success">Location saved.</string>
     <string name="contributor_save_failed">Could not save the location. Check your connection and try again.</string>
     <string name="contributor_location_count_failed">Could not load your locations.</string>
+    <string name="contributor_no_locations">No locations yet.\nAdd your first charging location.</string>
+    <string name="contributor_status_available">Available</string>
+    <string name="contributor_status_unavailable">Temporarily unavailable</string>
+    <string name="contributor_no_pending_reports">No pending reports</string>
+    <plurals name="contributor_pending_reports_count">
+        <item quantity="one">%d pending report</item>
+        <item quantity="other">%d pending reports</item>
+    </plurals>
+    <string name="contributor_edit">Edit</string>
+    <string name="contributor_delete">Delete</string>
+    <string name="contributor_delete_title">Delete location?</string>
+    <string name="contributor_delete_message">"%1$s", its feedback, and its photo will be permanently deleted.</string>
+    <string name="contributor_delete_success">Location deleted.</string>
+    <string name="contributor_delete_failed">Could not delete the location. Please try again.</string>
+    <string name="contributor_cancel">Cancel</string>
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
     <string name="action_login">Log in</string>

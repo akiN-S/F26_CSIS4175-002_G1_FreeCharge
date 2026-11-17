@@ -47,6 +47,10 @@ public class ContributorDashboardFragment extends BaseFragment<FragmentContribut
             navController.navigate(R.id.action_contributorDashboardFragment_to_addEditLocationFragment);
         });
 
+        getBinding().buttonMyLocations.setOnClickListener(v->{
+            navController.navigate(R.id.action_contributorDashboardFragment_to_myLocationsFragment);
+        });
+
         // Runs every time the view is created, so the count is refreshed
         // when the user comes back from AddEditLocationFragment.
         loadMyLocationCount(uid);

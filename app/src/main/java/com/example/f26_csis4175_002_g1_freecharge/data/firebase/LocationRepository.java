@@ -1,10 +1,14 @@
 package com.example.f26_csis4175_002_g1_freecharge.data.firebase;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
+import com.example.f26_csis4175_002_g1_freecharge.model.OutletFeedback;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.EventListener;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -12,6 +16,8 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.WriteBatch;
+import com.google.firebase.storage.FirebaseStorage;
 
 /**
  * Location reads and writes shared by Finder and Contributor screens.
@@ -83,5 +89,39 @@ public class LocationRepository {
     public Task<Void> createLocation(@NonNull String locationId,
                                      @NonNull ChargingLocation location) {
         return locations.document(locationId).set(location);
+    }
+
+    /**
+     * Deletes a location (DESIGN.md 6.7):
+     * feedback + location document in one WriteBatch -> Storage photo.
+     * Firestore has no cascading delete, so the feedback subcollection is deleted explicitly.
+     */
+    @NonNull
+    public Task<Void> deleteLocation(@NonNull ChargingLocation location) {
+        DocumentReference locationRef = locations.document(location.getId());
+
+        return locationRef.collection(OutletFeedback.SUBCOLLECTION).get()
+                .onSuccessTask(feedback -> {
+                    WriteBatch batch = locations.getFirestore().batch();
+                    for (DocumentSnapshot doc : feedback.getDocuments()) {
+                        batch.delete(doc.getReference());
+                    }
+                    batch.delete(locationRef);
+                    return batch.commit();
+                })
+                .onSuccessTask(unused -> deletePhoto(location.getPhotoPath()));
+    }
+
+    /**
+     * Deletes the photo after the document is gone. A failure here only leaves an
+     * unused file, so it is not reported as a failed delete to the user.
+     */
+    @NonNull
+    private Task<Void> deletePhoto(@Nullable String photoPath) {
+        if (photoPath == null || photoPath.isEmpty()) {
+            return Tasks.forResult(null);
+        }
+        return FirebaseStorage.getInstance().getReference(photoPath).delete()
+                .continueWith(task -> null);
     }
 }
