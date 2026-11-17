@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_padding_horizontal"
+            android:paddingVertical="@dimen/screen_padding_vertical">
+
+            <EditText
+                android:id="@+id/etPlaceName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/contributor_place_name_hint"
+                android:inputType="textCapWords"
+                android:importantForAutofill="no"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/etAddress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/contributor_address_hint"
+                android:inputType="textPostalAddress"
+                android:autofillHints="postalAddress"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/etNeighbourhood"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/contributor_neighbourhood_hint"
+                android:inputType="textCapWords"
+                android:importantForAutofill="no"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/tvSelectedLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="@string/contributor_location_not_selected" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickLocation"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/contributor_pick_location" />
+
+            <EditText
+                android:id="@+id/etDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/contributor_description_hint"
+                android:inputType="textCapSentences|textMultiLine"
+                android:importantForAutofill="no"
+                android:gravity="top"
+                android:minLines="3" />
+
+            <ImageView
+                android:id="@+id/ivPhotoPreview"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/photo_preview_height"
+                android:layout_marginTop="@dimen/space_m"
+                android:background="?attr/colorSurfaceVariant"
+                android:contentDescription="@string/photo_preview_description"
+                android:scaleType="centerCrop" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectPhoto"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/photo_choose" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swHasSeat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:minHeight="@dimen/min_touch_target"
+                android:checked="false"
+                android:text="@string/contributor_has_seat" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAvailable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
+                android:checked="true"
+                android:text="@string/contributor_available_now" />
+        </LinearLayout>
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveLocation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding_horizontal"
+        android:layout_marginVertical="@dimen/space_s"
+        android:text="@string/contributor_save_location" />
+</LinearLayout>

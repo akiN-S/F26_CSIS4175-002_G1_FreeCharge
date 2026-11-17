@@ -1,22 +1,25 @@
 package com.example.f26_csis4175_002_g1_freecharge.ui.contributor;
 
 import android.os.Bundle;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentContributorDashboardBinding;
-import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentTest2Binding;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 
 
 public class ContributorDashboardFragment extends BaseFragment<FragmentContributorDashboardBinding> {
+
+    private static final String TAG = "ContributorDashboard";
+
+    private final LocationRepository locationRepository = new LocationRepository();
 
     @NonNull
     @Override
@@ -29,7 +32,8 @@ public class ContributorDashboardFragment extends BaseFragment<FragmentContribut
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState); // Not necessary at this moment. We may add something in the super onViewCreated.
 
-        if (requireLogin() == null) {
+        String uid = requireLogin();
+        if (uid == null) {
             return;
         }
         setAppBarTitle(getString(R.string.contributor_dashboard_title));
@@ -39,5 +43,28 @@ public class ContributorDashboardFragment extends BaseFragment<FragmentContribut
                     R.id.action_contributorDashboardFragment_to_feedbackManagementFragment);
         });
 
+        getBinding().buttonAddLocation.setOnClickListener(v->{
+            navController.navigate(R.id.action_contributorDashboardFragment_to_addEditLocationFragment);
+        });
+
+        // Runs every time the view is created, so the count is refreshed
+        // when the user comes back from AddEditLocationFragment.
+        loadMyLocationCount(uid);
+    }
+
+    /** Reads the number of locations created by this user once. */
+    private void loadMyLocationCount(@NonNull String uid) {
+        // "–" is shown while loading
+        getBinding().textLocationCount.setText(R.string.contributor_count_placeholder);
+
+        locationRepository.getMyLocations(uid)
+                .addOnSuccessListener(snapshot -> {
+                    if (getView() == null) return; // the view was destroyed
+                    getBinding().textLocationCount.setText(String.valueOf(snapshot.size()));
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "Failed to load my locations", e);
+                    showToast(R.string.contributor_location_count_failed);
+                });
     }
 }

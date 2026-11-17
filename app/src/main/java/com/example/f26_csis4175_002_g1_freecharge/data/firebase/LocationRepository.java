@@ -14,7 +14,7 @@ import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QuerySnapshot;
 
 /**
- * Location reads shared by Finder and Contributor screens.
+ * Location reads and writes shared by Finder and Contributor screens.
  * Callers must require login and handle Task failures and listener errors.
  */
 public class LocationRepository {
@@ -52,5 +52,36 @@ public class LocationRepository {
                 .whereEqualTo(ChargingLocation.FIELD_CREATED_BY_UID, ownerUid)
                 .orderBy(ChargingLocation.FIELD_CREATED_AT, Query.Direction.DESCENDING)
                 .addSnapshotListener(listener);
+    }
+
+    /**
+     * Reads the contributor's locations once. No ordering, so no composite index is needed.
+     * Tries the server first and falls back to the cache when offline.
+     */
+    @NonNull
+    public Task<QuerySnapshot> getMyLocations(@NonNull String ownerUid) {
+        return locations
+                .whereEqualTo(ChargingLocation.FIELD_CREATED_BY_UID, ownerUid)
+                .get();
+    }
+
+    /**
+     * Generates a new location document ID without writing anything.
+     * Step 1 of "Add location": the ID is needed before the photo upload.
+     */
+    @NonNull
+    public String newLocationId() {
+        return locations.document().getId();
+    }
+
+    /**
+     * Creates locations/{locationId}.
+     * Leave createdAt and updatedAt null: @ServerTimestamp fills them with the server time.
+     * The Task completes after the server confirms the write.
+     */
+    @NonNull
+    public Task<Void> createLocation(@NonNull String locationId,
+                                     @NonNull ChargingLocation location) {
+        return locations.document(locationId).set(location);
     }
 }

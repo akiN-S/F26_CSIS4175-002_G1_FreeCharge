@@ -11,6 +11,23 @@
     <string name="contributor_add_location">+ Add new location</string>
     <string name="contributor_my_locations">My outlet locations</string>
     <string name="contributor_review_feedback">Review feedback</string>
+    <string name="contributor_add_location_title">Add Charging Location</string>
+    <string name="contributor_edit_location_title">Edit Charging Location</string>
+    <string name="contributor_place_name_hint">Place name *</string>
+    <string name="contributor_address_hint">Address *</string>
+    <string name="contributor_neighbourhood_hint">Neighbourhood</string>
+    <string name="contributor_description_hint">Description</string>
+    <string name="contributor_location_not_selected">Location not selected *</string>
+    <string name="contributor_pick_location">Pick on Map</string>
+    <string name="contributor_has_seat">Seat beside the outlet</string>
+    <string name="contributor_available_now">Available now</string>
+    <string name="contributor_save_location">Save</string>
+    <string name="contributor_location_coordinates">%1$.6f, %2$.6f</string>
+    <string name="contributor_error_place_name_required">Enter a place name.</string>
+    <string name="contributor_error_address_required">Enter an address.</string>
+    <string name="contributor_save_success">Location saved.</string>
+    <string name="contributor_save_failed">Could not save the location. Check your connection and try again.</string>
+    <string name="contributor_location_count_failed">Could not load your locations.</string>
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
     <string name="action_login">Log in</string>
@@ -93,4 +110,12 @@
     <string name="finder_working">Working</string>
     <string name="finder_not_working">Not working</string>
     <string name="finder_report">Report a problem</string>
+    <!-- Photo -->
+    <string name="photo_choose">Choose Photo</string>
+    <string name="photo_preview_description">Photo of the charging location</string>
+    <string name="photo_error_not_image">Choose an image file.</string>
+    <string name="photo_error_too_large">Choose an image smaller than 5 MB.</string>
+    <string name="photo_error_unreadable">Could not read the selected image.</string>
+    <string name="photo_upload_failed">Could not upload the photo. Check your connection and try again.</string>
+    <string name="photo_picker_unavailable">No app is available to choose a photo.</string>
 </resources>
