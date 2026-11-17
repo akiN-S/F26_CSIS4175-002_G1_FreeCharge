@@ -68,6 +68,9 @@
         <action
             android:id="@+id/action_contributorDashboardFragment_to_feedbackManagementFragment"
             app:destination="@id/feedbackManagementFragment" />
+        <action
+            android:id="@+id/action_contributorDashboardFragment_to_addEditLocationFragment"
+            app:destination="@id/addEditLocationFragment" />
     </fragment>
 
     <fragment
@@ -129,4 +132,8 @@
         app:destination="@id/welcomeFragment"
         app:popUpTo="@id/nav_graph"
         app:popUpToInclusive="true" />
+    <fragment
+        android:id="@+id/addEditLocationFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.AddEditLocationFragment"
+        android:label="AddEditLocationFragment" />
 </navigation>
