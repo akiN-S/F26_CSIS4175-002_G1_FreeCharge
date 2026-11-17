@@ -126,6 +126,12 @@
             app:destination="@id/submitFeedbackFragment" />
     </fragment>
 
+    <fragment
+        android:id="@+id/mapTestFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.map.MapTestFragment"
+        android:label="@string/map_test_title"
+        tools:layout="@layout/fragment_map_test" />
+
     <action
         android:id="@+id/action_global_submitFeedbackFragment"
         app:destination="@id/submitFeedbackFragment" />

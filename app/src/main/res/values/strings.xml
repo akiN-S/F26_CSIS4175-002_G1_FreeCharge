@@ -125,6 +125,12 @@
     <string name="finder_working">Working</string>
     <string name="finder_not_working">Not working</string>
     <string name="finder_report">Report a problem</string>
+    <string name="map_test_title">Test map connection</string>
+    <string name="map_test_waiting">Waiting for Google Maps… If tiles stay blank, check your connection and Maps authorization in Logcat.</string>
+    <string name="map_test_ready">Map SDK ready. Waiting for map tiles…</string>
+    <string name="map_test_loaded">Map loaded. Confirm streets and the New Westminster marker are visible.</string>
+    <string name="map_test_marker">New Westminster</string>
+    <string name="map_test_back">Back to modes</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>

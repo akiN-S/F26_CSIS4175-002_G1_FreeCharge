@@ -54,6 +54,9 @@
     <dimen name="auth_content_spacing">32dp</dimen>
     <dimen name="auth_button_spacing">12dp</dimen>
 
+    <!-- Finder -->
+    <dimen name="map_test_zero_height">0dp</dimen>
+
     <!-- Photo -->
     <dimen name="photo_preview_height">200dp</dimen>
 
