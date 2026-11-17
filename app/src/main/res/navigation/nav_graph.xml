@@ -71,6 +71,9 @@
         <action
             android:id="@+id/action_contributorDashboardFragment_to_addEditLocationFragment"
             app:destination="@id/addEditLocationFragment" />
+        <action
+            android:id="@+id/action_contributorDashboardFragment_to_myLocationsFragment"
+            app:destination="@id/myLocationsFragment" />
     </fragment>
 
     <fragment
@@ -142,4 +145,8 @@
         android:id="@+id/addEditLocationFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.AddEditLocationFragment"
         android:label="AddEditLocationFragment" />
+    <fragment
+        android:id="@+id/myLocationsFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.MyLocationsFragment"
+        android:label="MyLocationsFragment" />
 </navigation>
