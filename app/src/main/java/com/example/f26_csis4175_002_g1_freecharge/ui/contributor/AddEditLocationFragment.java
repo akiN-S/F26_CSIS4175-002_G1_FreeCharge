@@ -22,8 +22,18 @@ import com.example.f26_csis4175_002_g1_freecharge.data.firebase.PhotoStorageRepo
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentAddEditLocationBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
+import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoValidator;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.DocumentSnapshot;
 
+/**
+ * Adds a new location, or edits an existing one when a locationId argument is passed.
+ *
+ * - Add mode (no argument): generate ID -> upload photo -> create document.
+ * - Edit mode (locationId): load the document -> fill the form -> upload a new photo
+ *   only if one was chosen -> update the changed fields (createdByUid is never sent).
+ */
 public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocationBinding> {
 
     private static final String TAG = "AddEditLocation";
@@ -41,6 +51,14 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     /** Photo chosen in the picker. Uploaded only when the user taps Save. */
     @Nullable
     private Uri selectedPhotoUri;
+
+    /** ID of the location being edited. null means Add mode. */
+    @Nullable
+    private String editingLocationId;
+
+    // Add mode uses the temporary position; Edit mode keeps the saved position.
+    private double latitude = TEMP_LATITUDE;
+    private double longitude = TEMP_LONGITUDE;
 
     // Registered as a field so it is created before the fragment is started.
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotoLauncher =
@@ -60,11 +78,15 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        setAppBarTitle(getString(R.string.contributor_add_location_title));
+        Bundle args = getArguments();
+        editingLocationId = args == null ? null : args.getString(MyLocationsFragment.ARG_LOCATION_ID);
+
+        setAppBarTitle(getString(isEditMode()
+                ? R.string.contributor_edit_location_title
+                : R.string.contributor_add_location_title));
 
         FragmentAddEditLocationBinding binding = getBinding();
-        binding.tvSelectedLocation.setText(getString(
-                R.string.contributor_location_coordinates, TEMP_LATITUDE, TEMP_LONGITUDE));
+        showSelectedCoordinates();
 
         // Restore the chosen photo after rotation
         if (savedInstanceState != null) {
@@ -83,6 +105,12 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         binding.btnSelectPhoto.setOnClickListener(v -> openPhotoPicker());
 
         binding.btnSaveLocation.setOnClickListener(v -> saveLocation());
+
+        if (editingLocationId != null) {
+            // After rotation the EditTexts and switches restore their own values,
+            // so the form is filled from Firestore only on the first creation.
+            loadLocationForEdit(editingLocationId, savedInstanceState == null);
+        }
     }
 
     @Override
@@ -91,6 +119,75 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         if (selectedPhotoUri != null) {
             outState.putString(STATE_PHOTO_URI, selectedPhotoUri.toString());
         }
+    }
+
+    private boolean isEditMode() {
+        return editingLocationId != null;
+    }
+
+    private void showSelectedCoordinates() {
+        getBinding().tvSelectedLocation.setText(getString(
+                R.string.contributor_location_coordinates, latitude, longitude));
+    }
+
+    /*
+     * Edit mode: load the existing location
+     */
+    private void loadLocationForEdit(@NonNull String locationId, boolean fillForm) {
+        String uid = requireLogin();
+        if (uid == null) return;
+
+        getBinding().btnSaveLocation.setEnabled(false); // enabled after the data is shown
+        showLoading();
+
+        locationRepository.getLocation(locationId)
+                .addOnSuccessListener(snapshot -> onLocationLoaded(snapshot, uid, fillForm))
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "Failed to load location " + locationId, e);
+                    if (getView() == null) return;
+                    hideLoading();
+                    onLoadFailed();
+                });
+    }
+
+    private void onLocationLoaded(@NonNull DocumentSnapshot snapshot,
+                                  @NonNull String uid,
+                                  boolean fillForm) {
+        if (getView() == null) return;
+        hideLoading();
+
+        ChargingLocation location = snapshot.toObject(ChargingLocation.class);
+        // Deleted location, or someone else's (the rules would reject the update anyway).
+        if (location == null || !location.isOwnedBy(uid)) {
+            onLoadFailed();
+            return;
+        }
+
+        latitude = location.getLatitude();
+        longitude = location.getLongitude();
+        showSelectedCoordinates();
+
+        FragmentAddEditLocationBinding binding = getBinding();
+        if (fillForm) {
+            binding.etPlaceName.setText(location.getPlaceName());
+            binding.etAddress.setText(location.getAddress());
+            binding.etNeighbourhood.setText(location.getNeighbourhood());
+            binding.etDescription.setText(location.getDescription());
+            binding.swHasSeat.setChecked(location.getHasSeat());
+            binding.swAvailable.setChecked(location.isAvailable());
+        }
+
+        // A newly chosen photo takes priority over the saved one.
+        if (selectedPhotoUri == null && location.hasPhoto()) {
+            PhotoLoader.load(binding.ivPhotoPreview, location.getPhotoUrl());
+        }
+
+        binding.btnSaveLocation.setEnabled(true);
+    }
+
+    private void onLoadFailed() {
+        showToast(R.string.contributor_load_location_failed);
+        navController.popBackStack();
     }
 
     /*
@@ -141,7 +238,8 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
 
     /*
      * Save
-     * Add location: generate ID -> upload photo -> write document -> delete photo if the write fails.
+     * Add:  generate ID -> upload photo -> create document -> delete photo if the write fails.
+     * Edit: upload photo (same path, overwrites) if a new one was chosen -> update document.
      */
     private void saveLocation() {
         String uid = requireLogin();
@@ -150,13 +248,13 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         ChargingLocation location = buildLocationFromForm(uid);
         if (location == null) return; // validation failed
 
-        String locationId = locationRepository.newLocationId();
+        String locationId = isEditMode() ? editingLocationId : locationRepository.newLocationId();
 
         getBinding().btnSaveLocation.setEnabled(false); // prevent double taps
         showLoading();
 
         if (selectedPhotoUri == null) {
-            writeLocation(locationId, location, false); // photo is optional
+            writeLocation(locationId, location, false); // photo is optional / unchanged
         } else {
             uploadPhotoThenWrite(locationId, location, selectedPhotoUri);
         }
@@ -183,16 +281,17 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         if (!isValid) return null;
 
         ChargingLocation location = new ChargingLocation();
-        location.setCreatedByUid(uid);
+        location.setCreatedByUid(uid); // used on create only; updateLocation() never sends it
         location.setPlaceName(placeName);
         location.setAddress(address);
         location.setNeighbourhood(emptyToNull(textOf(binding.etNeighbourhood)));
         location.setDescription(emptyToNull(textOf(binding.etDescription)));
-        location.setLatitude(TEMP_LATITUDE);
-        location.setLongitude(TEMP_LONGITUDE);
+        location.setLatitude(latitude);
+        location.setLongitude(longitude);
         location.setHasSeat(binding.swHasSeat.isChecked());
         location.setAvailable(binding.swAvailable.isChecked());
         // createdAt / updatedAt stay null so @ServerTimestamp sets the server time.
+        // photoUrl / photoPath stay null unless a new photo is uploaded.
         return location;
     }
 
@@ -219,7 +318,11 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     private void writeLocation(@NonNull String locationId,
                                @NonNull ChargingLocation location,
                                boolean photoUploaded) {
-        locationRepository.createLocation(locationId, location)
+        Task<Void> writeTask = isEditMode()
+                ? locationRepository.updateLocation(locationId, location)
+                : locationRepository.createLocation(locationId, location);
+
+        writeTask
                 .addOnSuccessListener(unused -> {
                     hideLoading();
                     showToast(R.string.contributor_save_success);
@@ -228,9 +331,10 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.w(TAG, "Failed to create location", e);
-                    if (photoUploaded) {
-                        // Remove the photo so it does not remain without a location document.
+                    Log.w(TAG, "Failed to save location", e);
+                    // Add mode only: remove the photo so it does not remain without a document.
+                    // In Edit mode the photo path is still referenced by the existing document.
+                    if (photoUploaded && !isEditMode()) {
                         photoStorageRepository.deletePhoto(locationId)
                                 .addOnFailureListener(deleteError ->
                                         Log.w(TAG, "Failed to delete orphaned photo", deleteError));

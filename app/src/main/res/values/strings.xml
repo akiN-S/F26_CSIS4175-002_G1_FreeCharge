@@ -43,6 +43,7 @@
     <string name="contributor_delete_success">Location deleted.</string>
     <string name="contributor_delete_failed">Could not delete the location. Please try again.</string>
     <string name="contributor_cancel">Cancel</string>
+    <string name="contributor_load_location_failed">Could not load the location. It may have been deleted.</string>
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
     <string name="action_login">Log in</string>
