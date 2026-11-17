@@ -2,14 +2,20 @@ package com.example.f26_csis4175_002_g1_freecharge.ui;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.CallSuper;
@@ -25,13 +31,22 @@ import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public abstract class BaseFragment <BindingT extends ViewBinding> extends Fragment {
     private BindingT binding;
     protected NavController navController;
     private MaterialToolbar toolbar;
     private Dialog loadingDialog;
+
+    private static final long SKELETON_PULSE_DURATION_MS = 800L;
+    private static final float SKELETON_MIN_ALPHA = 0.4f;
+    // Original look of each view while it shows a skeleton, restored by hideSkeleton()
+    private final Map<View, SkeletonState> skeletonStates = new HashMap<>();
 
     /*Todo loginCheck*/
 
@@ -60,6 +75,7 @@ public abstract class BaseFragment <BindingT extends ViewBinding> extends Fragme
     @Override
     public void onDestroyView() {
         hideLoading(); // close the loading dialog before the view is destroyed
+        skeletonStates.clear(); // the views are being destroyed
         toolbar = null; // Release view references to prevent memory leaks
         binding = null;
         super.onDestroyView();
@@ -140,6 +156,73 @@ public abstract class BaseFragment <BindingT extends ViewBinding> extends Fragme
         if (loadingDialog != null) {
             loadingDialog.dismiss();
             loadingDialog = null;
+        }
+    }
+
+
+
+    /*
+     * Skeleton
+     * Turns a view into a pulsing grey box while its data is loading. No XML changes are needed.
+     * The view fills the parent's width while loading and returns to its XML width afterwards.
+     * Unlike showLoading(), the rest of the screen stays usable.
+     * Intended for TextViews and simple views (not buttons or cards).
+     */
+    protected void showSkeleton(@NonNull View view) {
+        if (skeletonStates.containsKey(view)) return; // already showing
+
+        ColorStateList textColors = null;
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            textColors = textView.getTextColors();
+            textView.setTextColor(Color.TRANSPARENT); // keep the text size, hide the text
+        }
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        int originalWidth = params != null ? params.width : ViewGroup.LayoutParams.WRAP_CONTENT;
+        skeletonStates.put(view,
+                new SkeletonState(view.getBackground(), textColors, originalWidth));
+
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceVariant));
+        box.setCornerRadius(getResources().getDimension(R.dimen.corner_radius_small));
+        view.setBackground(box);
+        if (params != null) {
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT; // fill the parent while loading
+            view.setLayoutParams(params);
+        }
+
+        AlphaAnimation pulse = new AlphaAnimation(1f, SKELETON_MIN_ALPHA);
+        pulse.setDuration(SKELETON_PULSE_DURATION_MS);
+        pulse.setRepeatMode(Animation.REVERSE);
+        pulse.setRepeatCount(Animation.INFINITE);
+        view.startAnimation(pulse);
+    }
+
+    protected void hideSkeleton(@NonNull View view) {
+        SkeletonState state = skeletonStates.remove(view);
+        if (state == null) return; // not showing
+
+        view.clearAnimation();
+        view.setBackground(state.background);
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params != null) {
+            params.width = state.layoutWidth; // back to the width from the XML
+            view.setLayoutParams(params);
+        }
+        if (state.textColors != null && view instanceof TextView) {
+            ((TextView) view).setTextColor(state.textColors);
+        }
+    }
+
+    private static final class SkeletonState {
+        @Nullable final Drawable background;
+        @Nullable final ColorStateList textColors; // null when the view is not a TextView
+        final int layoutWidth;
+
+        SkeletonState(@Nullable Drawable background, @Nullable ColorStateList textColors, int layoutWidth) {
+            this.background = background;
+            this.textColors = textColors;
+            this.layoutWidth = layoutWidth;
         }
     }
 
