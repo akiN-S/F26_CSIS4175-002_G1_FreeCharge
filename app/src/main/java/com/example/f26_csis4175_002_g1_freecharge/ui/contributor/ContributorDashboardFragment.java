@@ -54,17 +54,20 @@ public class ContributorDashboardFragment extends BaseFragment<FragmentContribut
 
     /** Reads the number of locations created by this user once. */
     private void loadMyLocationCount(@NonNull String uid) {
-        // "–" is shown while loading
-        getBinding().textLocationCount.setText(R.string.contributor_count_placeholder);
+        showSkeleton(getBinding().textLocationCount);
 
         locationRepository.getMyLocations(uid)
                 .addOnSuccessListener(snapshot -> {
                     if (getView() == null) return; // the view was destroyed
                     getBinding().textLocationCount.setText(String.valueOf(snapshot.size()));
+                    hideSkeleton(getBinding().textLocationCount);
                 })
                 .addOnFailureListener(e -> {
                     Log.w(TAG, "Failed to load my locations", e);
                     showToast(R.string.contributor_location_count_failed);
+                    if (getView() == null) return;
+                    getBinding().textLocationCount.setText(R.string.contributor_count_placeholder);
+                    hideSkeleton(getBinding().textLocationCount);
                 });
     }
 }
