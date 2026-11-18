@@ -22,43 +22,59 @@ import com.example.f26_csis4175_002_g1_freecharge.data.firebase.PhotoStorageRepo
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentAddEditLocationBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
+import com.example.f26_csis4175_002_g1_freecharge.ui.map.MapPickerFragment;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoValidator;
+import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.firestore.DocumentSnapshot;
 
 /**
  * Adds a new location, or edits an existing one when a locationId argument is passed.
  *
- * - Add mode (no argument): generate ID -> upload photo -> create document.
- * - Edit mode (locationId): load the document -> fill the form -> upload a new photo
+ * - Add mode (no argument): pick a position on the map -> generate ID -> upload photo
+ *   -> create document.
+ * - Edit mode (locationId): load the document once -> fill the form -> upload a new photo
  *   only if one was chosen -> update the changed fields (createdByUid is never sent).
  */
 public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocationBinding> {
 
     private static final String TAG = "AddEditLocation";
-    private static final String STATE_PHOTO_URI = "selectedPhotoUri";
     private static final String DEFAULT_PHOTO_MIME_TYPE = "image/jpeg";
     private static final String IMAGE_MIME_FILTER = "image/*";
 
-    // TODO: Replace with the position picked in MapPickerFragment.
-    private static final double TEMP_LATITUDE = 49.20354052737663;
-    private static final double TEMP_LONGITUDE = -122.91268373498946;
+    // Keys for onSaveInstanceState (rotation / process recreation)
+    private static final String STATE_PHOTO_URI = "selectedPhotoUri";
+    private static final String STATE_LATITUDE = "selectedLatitude";
+    private static final String STATE_LONGITUDE = "selectedLongitude";
+    private static final String STATE_FORM_LOADED = "formLoaded";
+    private static final String STATE_SAVED_PHOTO_URL = "savedPhotoUrl";
 
     private final LocationRepository locationRepository = new LocationRepository();
     private final PhotoStorageRepository photoStorageRepository = new PhotoStorageRepository();
-
-    /** Photo chosen in the picker. Uploaded only when the user taps Save. */
-    @Nullable
-    private Uri selectedPhotoUri;
 
     /** ID of the location being edited. null means Add mode. */
     @Nullable
     private String editingLocationId;
 
-    // Add mode uses the temporary position; Edit mode keeps the saved position.
-    private double latitude = TEMP_LATITUDE;
-    private double longitude = TEMP_LONGITUDE;
+    /** Position chosen in MapPickerFragment (or loaded in Edit mode). Required before saving. */
+    @Nullable
+    private LatLng selectedLocation;
+
+    /** Photo chosen in the picker. Uploaded only when the user taps Save. */
+    @Nullable
+    private Uri selectedPhotoUri;
+
+    /** Edit mode: photo URL already saved in Firestore, shown when no new photo is chosen. */
+    @Nullable
+    private String savedPhotoUrl;
+
+    /**
+     * Edit mode: true after the form has been filled from Firestore.
+     * The form is filled only once, so returning from the map picker or rotating the screen
+     * keeps the user's edits and the newly picked position.
+     */
+    private boolean formLoaded;
 
     // Registered as a field so it is created before the fragment is started.
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotoLauncher =
@@ -75,41 +91,62 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
         Bundle args = getArguments();
         editingLocationId = args == null ? null : args.getString(MyLocationsFragment.ARG_LOCATION_ID);
+
+        // Restore state after rotation or process recreation.
+        // Returning from the map picker keeps this instance, so the fields are still set.
+        if (savedInstanceState != null) {
+            String savedUri = savedInstanceState.getString(STATE_PHOTO_URI);
+            if (savedUri != null) {
+                selectedPhotoUri = Uri.parse(savedUri);
+            }
+            if (savedInstanceState.containsKey(STATE_LATITUDE)
+                    && savedInstanceState.containsKey(STATE_LONGITUDE)) {
+                selectedLocation = new LatLng(
+                        savedInstanceState.getDouble(STATE_LATITUDE),
+                        savedInstanceState.getDouble(STATE_LONGITUDE));
+            }
+            formLoaded = savedInstanceState.getBoolean(STATE_FORM_LOADED, false);
+            savedPhotoUrl = savedInstanceState.getString(STATE_SAVED_PHOTO_URL);
+        }
+
+        // Receive the position from MapPickerFragment.
+        // Delivered when this fragment is started again, after its view is recreated.
+        getParentFragmentManager().setFragmentResultListener(
+                MapPickerFragment.REQUEST_KEY, this, (requestKey, result) -> {
+                    selectedLocation = new LatLng(
+                            result.getDouble(MapPickerFragment.RESULT_LATITUDE),
+                            result.getDouble(MapPickerFragment.RESULT_LONGITUDE));
+                    if (getView() != null) {
+                        showSelectedLocation();
+                    }
+                });
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         setAppBarTitle(getString(isEditMode()
                 ? R.string.contributor_edit_location_title
                 : R.string.contributor_add_location_title));
 
         FragmentAddEditLocationBinding binding = getBinding();
-        showSelectedCoordinates();
+        showSelectedLocation();
+        showPhotoPreview();
 
-        // Restore the chosen photo after rotation
-        if (savedInstanceState != null) {
-            String savedUri = savedInstanceState.getString(STATE_PHOTO_URI);
-            if (savedUri != null) {
-                selectedPhotoUri = Uri.parse(savedUri);
-            }
-        }
-        if (selectedPhotoUri != null) {
-            binding.ivPhotoPreview.setImageURI(selectedPhotoUri);
-        }
-
-        // TODO: Enable when MapPickerFragment is implemented.
-        binding.btnPickLocation.setEnabled(false);
-
+        binding.btnPickLocation.setOnClickListener(v -> openMapPicker());
         binding.btnSelectPhoto.setOnClickListener(v -> openPhotoPicker());
-
         binding.btnSaveLocation.setOnClickListener(v -> saveLocation());
 
-        if (editingLocationId != null) {
-            // After rotation the EditTexts and switches restore their own values,
-            // so the form is filled from Firestore only on the first creation.
-            loadLocationForEdit(editingLocationId, savedInstanceState == null);
+        // EditTexts and switches restore their own values when the view is recreated,
+        // so Firestore data is applied to the form only once.
+        if (editingLocationId != null && !formLoaded) {
+            loadLocationForEdit(editingLocationId);
         }
     }
 
@@ -119,21 +156,57 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         if (selectedPhotoUri != null) {
             outState.putString(STATE_PHOTO_URI, selectedPhotoUri.toString());
         }
+        if (selectedLocation != null) {
+            outState.putDouble(STATE_LATITUDE, selectedLocation.latitude);
+            outState.putDouble(STATE_LONGITUDE, selectedLocation.longitude);
+        }
+        outState.putBoolean(STATE_FORM_LOADED, formLoaded);
+        if (savedPhotoUrl != null) {
+            outState.putString(STATE_SAVED_PHOTO_URL, savedPhotoUrl);
+        }
     }
 
     private boolean isEditMode() {
         return editingLocationId != null;
     }
 
-    private void showSelectedCoordinates() {
-        getBinding().tvSelectedLocation.setText(getString(
-                R.string.contributor_location_coordinates, latitude, longitude));
+    private void showSelectedLocation() {
+        FragmentAddEditLocationBinding binding = getBinding();
+        if (selectedLocation == null) {
+            binding.tvSelectedLocation.setText(R.string.contributor_location_not_selected);
+        } else {
+            binding.tvSelectedLocation.setText(getString(R.string.contributor_location_coordinates,
+                    selectedLocation.latitude, selectedLocation.longitude));
+        }
+    }
+
+    /** A newly chosen photo takes priority over the saved one. */
+    private void showPhotoPreview() {
+        FragmentAddEditLocationBinding binding = getBinding();
+        if (selectedPhotoUri != null) {
+            binding.ivPhotoPreview.setImageURI(selectedPhotoUri);
+        } else if (savedPhotoUrl != null) {
+            PhotoLoader.load(binding.ivPhotoPreview, savedPhotoUrl);
+        }
     }
 
     /*
-     * Edit mode: load the existing location
+     * Map picker
      */
-    private void loadLocationForEdit(@NonNull String locationId, boolean fillForm) {
+    private void openMapPicker() {
+        Bundle args = new Bundle();
+        if (selectedLocation != null) {
+            // Open the map at the current position
+            args.putDouble(MapPickerFragment.ARG_LATITUDE, selectedLocation.latitude);
+            args.putDouble(MapPickerFragment.ARG_LONGITUDE, selectedLocation.longitude);
+        }
+        navController.navigate(R.id.action_addEditLocationFragment_to_mapPickerFragment, args);
+    }
+
+    /*
+     * Edit mode: load the existing location (once)
+     */
+    private void loadLocationForEdit(@NonNull String locationId) {
         String uid = requireLogin();
         if (uid == null) return;
 
@@ -141,7 +214,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         showLoading();
 
         locationRepository.getLocation(locationId)
-                .addOnSuccessListener(snapshot -> onLocationLoaded(snapshot, uid, fillForm))
+                .addOnSuccessListener(snapshot -> onLocationLoaded(snapshot, uid))
                 .addOnFailureListener(e -> {
                     Log.w(TAG, "Failed to load location " + locationId, e);
                     if (getView() == null) return;
@@ -150,9 +223,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
                 });
     }
 
-    private void onLocationLoaded(@NonNull DocumentSnapshot snapshot,
-                                  @NonNull String uid,
-                                  boolean fillForm) {
+    private void onLocationLoaded(@NonNull DocumentSnapshot snapshot, @NonNull String uid) {
         if (getView() == null) return;
         hideLoading();
 
@@ -163,24 +234,24 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
             return;
         }
 
-        latitude = location.getLatitude();
-        longitude = location.getLongitude();
-        showSelectedCoordinates();
+        formLoaded = true;
+
+        // Keep a position the user already picked; otherwise use the saved one.
+        if (selectedLocation == null) {
+            selectedLocation = new LatLng(location.getLatitude(), location.getLongitude());
+        }
+        showSelectedLocation();
 
         FragmentAddEditLocationBinding binding = getBinding();
-        if (fillForm) {
-            binding.etPlaceName.setText(location.getPlaceName());
-            binding.etAddress.setText(location.getAddress());
-            binding.etNeighbourhood.setText(location.getNeighbourhood());
-            binding.etDescription.setText(location.getDescription());
-            binding.swHasSeat.setChecked(location.getHasSeat());
-            binding.swAvailable.setChecked(location.isAvailable());
-        }
+        binding.etPlaceName.setText(location.getPlaceName());
+        binding.etAddress.setText(location.getAddress());
+        binding.etNeighbourhood.setText(location.getNeighbourhood());
+        binding.etDescription.setText(location.getDescription());
+        binding.swHasSeat.setChecked(location.getHasSeat());
+        binding.swAvailable.setChecked(location.isAvailable());
 
-        // A newly chosen photo takes priority over the saved one.
-        if (selectedPhotoUri == null && location.hasPhoto()) {
-            PhotoLoader.load(binding.ivPhotoPreview, location.getPhotoUrl());
-        }
+        savedPhotoUrl = location.hasPhoto() ? location.getPhotoUrl() : null;
+        showPhotoPreview();
 
         binding.btnSaveLocation.setEnabled(true);
     }
@@ -232,7 +303,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
 
         selectedPhotoUri = uri;
         if (getView() != null) {
-            getBinding().ivPhotoPreview.setImageURI(uri);
+            showPhotoPreview();
         }
     }
 
@@ -260,7 +331,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         }
     }
 
-    /** Returns null and shows field errors when required fields are empty. */
+    /** Returns null and shows errors when required fields or the position are missing. */
     @Nullable
     private ChargingLocation buildLocationFromForm(@NonNull String uid) {
         FragmentAddEditLocationBinding binding = getBinding();
@@ -278,7 +349,12 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
             binding.etAddress.setError(getString(R.string.contributor_error_address_required));
             isValid = false;
         }
-        if (!isValid) return null;
+        LatLng position = selectedLocation; // local copy for null-safety
+        if (position == null) {
+            showToast(R.string.contributor_error_location_required);
+            isValid = false;
+        }
+        if (!isValid || position == null) return null;
 
         ChargingLocation location = new ChargingLocation();
         location.setCreatedByUid(uid); // used on create only; updateLocation() never sends it
@@ -286,8 +362,8 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         location.setAddress(address);
         location.setNeighbourhood(emptyToNull(textOf(binding.etNeighbourhood)));
         location.setDescription(emptyToNull(textOf(binding.etDescription)));
-        location.setLatitude(latitude);
-        location.setLongitude(longitude);
+        location.setLatitude(position.latitude);
+        location.setLongitude(position.longitude);
         location.setHasSeat(binding.swHasSeat.isChecked());
         location.setAvailable(binding.swAvailable.isChecked());
         // createdAt / updatedAt stay null so @ServerTimestamp sets the server time.
