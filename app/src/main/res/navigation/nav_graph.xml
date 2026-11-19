@@ -144,9 +144,17 @@
     <fragment
         android:id="@+id/addEditLocationFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.AddEditLocationFragment"
-        android:label="AddEditLocationFragment" />
+        android:label="AddEditLocationFragment" >
+        <action
+            android:id="@+id/action_addEditLocationFragment_to_mapPickerFragment"
+            app:destination="@id/mapPickerFragment" />
+    </fragment>
     <fragment
         android:id="@+id/myLocationsFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.MyLocationsFragment"
         android:label="MyLocationsFragment" />
+    <fragment
+        android:id="@+id/mapPickerFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.map.MapPickerFragment"
+        android:label="MapPickerFragment" />
 </navigation>

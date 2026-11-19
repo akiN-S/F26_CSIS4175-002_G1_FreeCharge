@@ -44,6 +44,11 @@
     <string name="contributor_delete_failed">Could not delete the location. Please try again.</string>
     <string name="contributor_cancel">Cancel</string>
     <string name="contributor_load_location_failed">Could not load the location. It may have been deleted.</string>
+    <string name="contributor_map_picker_title">Choose Location</string>
+    <string name="contributor_map_picker_hint">Tap the map to place the pin.</string>
+    <string name="contributor_map_picker_confirm">Use This Location</string>
+    <string name="contributor_error_location_required">Choose the location on the map.</string>
+    <string name="contributor_map_location_permission_denied">Location permission is off. Showing the default area.</string>
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
     <string name="action_login">Log in</string>
