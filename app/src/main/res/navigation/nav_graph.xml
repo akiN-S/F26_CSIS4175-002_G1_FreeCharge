@@ -112,7 +112,16 @@
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.finder.FindLocationsFragment"
         android:label="@string/finder_title"
         tools:layout="@layout/fragment_find_locations">
+        <action android:id="@+id/action_findLocationsFragment_to_mapFragment"
+            app:destination="@id/mapFragment" />
         <action android:id="@+id/action_findLocationsFragment_to_locationDetailFragment"
+            app:destination="@id/locationDetailFragment" />
+    </fragment>
+
+    <fragment android:id="@+id/mapFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.map.MapFragment"
+        android:label="@string/finder_map_title" tools:layout="@layout/fragment_map">
+        <action android:id="@+id/action_mapFragment_to_locationDetailFragment"
             app:destination="@id/locationDetailFragment" />
     </fragment>
 
