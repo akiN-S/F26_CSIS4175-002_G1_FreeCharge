@@ -18,6 +18,9 @@ import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 public class SubmitFeedbackFragment
         extends BaseFragment<FragmentSubmitFeedbackBinding> {
 
+    public static final String ARG_LOCATION_ID = "locationId";
+    public static final String ARG_FEEDBACK_TYPE = "feedbackType";
+
     private final FeedbackRepository repository = new FeedbackRepository();
 
     // Matches the order of feedback_type_options in strings.xml.
@@ -46,7 +49,7 @@ public class SubmitFeedbackFragment
 
         setAppBarTitle(getString(R.string.title_submit_feedback));
         Bundle arguments = getArguments();
-        locationId = arguments == null ? null : arguments.getString("locationId");
+        locationId = arguments == null ? null : arguments.getString(ARG_LOCATION_ID);
 
         if (locationId == null
                 || locationId.trim().isEmpty()
@@ -57,7 +60,7 @@ public class SubmitFeedbackFragment
         }
 
         if (savedInstanceState == null && arguments != null) {
-            String selectedType = arguments.getString("feedbackType");
+            String selectedType = arguments.getString(ARG_FEEDBACK_TYPE);
             for (int i = 0; i < feedbackTypes.length; i++) {
                 if (feedbackTypes[i].name().equals(selectedType)) {
                     getBinding().spFeedbackType.setSelection(i);
@@ -65,20 +68,11 @@ public class SubmitFeedbackFragment
                 }
             }
         }
-        if (arguments != null && arguments.getBoolean("sampleMode")) {
-            getBinding().tvSampleNotice.setVisibility(View.VISIBLE);
-        }
         getBinding().btnSubmit.setOnClickListener(v -> submitFeedback());
     }
 
     private void submitFeedback() {
         if (requireLogin() == null) {
-            return;
-        }
-
-        if (getArguments() != null && getArguments().getBoolean("sampleMode")) {
-            showToast(R.string.feedback_sample_success);
-            navController.popBackStack();
             return;
         }
 

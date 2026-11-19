@@ -98,7 +98,6 @@
             android:name="locationId"
             app:argType="string" />
         <argument android:name="feedbackType" app:argType="string" android:defaultValue="WORKING" />
-        <argument android:name="sampleMode" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
     <fragment

@@ -97,8 +97,6 @@
     <string name="feedback_type_removed">Outlet removed</string>
     <string name="feedback_type_wrong_information">Wrong information</string>
     <string name="feedback_type_unknown">Unknown feedback type</string>
-    <string name="feedback_sample_notice">Sample feedback: submitting here does not send a report.</string>
-    <string name="feedback_sample_success">Sample feedback completed. No report was sent.</string>
     <!-- Finder -->
     <string name="finder_title">Find outlets</string>
     <string name="finder_sample_notice">Sample locations. Favourite selections are temporary.</string>
