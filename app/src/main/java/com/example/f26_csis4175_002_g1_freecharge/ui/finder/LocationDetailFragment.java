@@ -7,15 +7,18 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
+import androidx.lifecycle.Lifecycle;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentLocationDetailBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.model.OutletFeedback;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 
-/** Details for sample locations until live location reads are connected. */
+/** Loads one Firestore location using its navigation argument. */
 public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailBinding> {
     public static final String ARG_FAVORITE = "isFavorite";
     public static final String RESULT_FAVORITE = "finderFavoriteChanged";
+    private final LocationRepository repository = new LocationRepository();
     private ChargingLocation location;
     private boolean favorite;
     private boolean favoriteInitialized;
@@ -34,11 +37,11 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         setAppBarTitle(getString(R.string.finder_detail_title));
         Bundle arguments = getArguments();
         String id = arguments == null ? null : arguments.getString("locationId");
-        location = SampleLocations.find(requireContext(), id);
         FragmentLocationDetailBinding b = getBinding();
-        if (location == null) {
-            b.detailContent.setVisibility(View.GONE);
-            b.tvMissing.setVisibility(View.VISIBLE);
+        b.detailContent.setVisibility(View.GONE);
+        b.tvMissing.setVisibility(View.GONE);
+        if (id == null || id.trim().isEmpty() || id.contains("/")) {
+            showUnavailable(R.string.finder_detail_missing);
             return;
         }
         if (!favoriteInitialized) {
@@ -46,6 +49,38 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
                     : arguments.getBoolean(ARG_FAVORITE);
             favoriteInitialized = true;
         }
+        b.progressLoading.setVisibility(View.VISIBLE);
+        Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
+        repository.getLocation(id).addOnCompleteListener(task -> {
+            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+            b.progressLoading.setVisibility(View.GONE);
+            if (!task.isSuccessful()) {
+                showUnavailable(R.string.finder_detail_load_failed);
+                showToast(R.string.finder_detail_load_failed);
+                return;
+            }
+            if (!task.getResult().exists()) {
+                showUnavailable(R.string.finder_detail_missing);
+                return;
+            }
+            location = task.getResult().toObject(ChargingLocation.class);
+            if (location == null) {
+                showUnavailable(R.string.finder_detail_missing);
+                return;
+            }
+            displayLocation();
+        });
+    }
+
+    private void showUnavailable(@androidx.annotation.StringRes int message) {
+        getBinding().detailContent.setVisibility(View.GONE);
+        getBinding().tvMissing.setText(message);
+        getBinding().tvMissing.setVisibility(View.VISIBLE);
+    }
+
+    private void displayLocation() {
+        FragmentLocationDetailBinding b = getBinding();
+        b.detailContent.setVisibility(View.VISIBLE);
         b.tvName.setText(location.getPlaceName());
         b.tvAddress.setText(location.getAddress());
         b.tvNeighbourhood.setText(location.getNeighbourhood());
@@ -79,7 +114,6 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         Bundle arguments = new Bundle();
         arguments.putString("locationId", location.getId());
         arguments.putString("feedbackType", type.name());
-        arguments.putBoolean("sampleMode", true);
         navController.navigate(R.id.action_locationDetailFragment_to_submitFeedbackFragment, arguments);
     }
 
