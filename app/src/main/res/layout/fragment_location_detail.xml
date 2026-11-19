@@ -13,8 +13,6 @@
         <LinearLayout android:id="@+id/detailContent" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/finder_favorites_temporary" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:padding="@dimen/space_l" android:gravity="center"
                 android:text="@string/finder_photo_pending" />
             <TextView android:id="@+id/tvName" android:layout_width="match_parent"

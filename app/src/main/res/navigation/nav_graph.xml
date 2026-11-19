@@ -121,7 +121,6 @@
         android:label="@string/finder_detail_title"
         tools:layout="@layout/fragment_location_detail">
         <argument android:name="locationId" app:argType="string" />
-        <argument android:name="isFavorite" app:argType="boolean" android:defaultValue="false" />
         <action android:id="@+id/action_locationDetailFragment_to_submitFeedbackFragment"
             app:destination="@id/submitFeedbackFragment" />
     </fragment>
