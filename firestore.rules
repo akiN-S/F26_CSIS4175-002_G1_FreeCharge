@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsLocation(locationId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/locations/$(locationId)).data.createdByUid
+           == request.auth.uid;
+    }
+
+    function validLocation(data) {
+      return data.keys().hasAll([
+          'createdByUid', 'placeName', 'address', 'latitude', 'longitude',
+          'hasSeat', 'isAvailable', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'createdByUid', 'placeName', 'address', 'neighbourhood', 'latitude',
+          'longitude', 'description', 'hasSeat', 'isAvailable', 'photoUrl',
+          'photoPath', 'createdAt', 'updatedAt'])
+        && data.createdByUid is string
+        && data.placeName is string && data.placeName.size() > 0
+        && data.address is string && data.address.size() > 0
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.hasSeat is bool && data.isAvailable is bool
+        && data.createdAt is timestamp && data.updatedAt is timestamp
+        && (!('neighbourhood' in data) || data.neighbourhood is string)
+        && (!('description' in data) || data.description is string)
+        && (!('photoUrl' in data) || data.photoUrl is string)
+        && (!('photoPath' in data) || data.photoPath is string);
+    }
+
+    match /locations/{locationId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validLocation(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.createdByUid == request.auth.uid
+        && validLocation(request.resource.data)
+        && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.createdByUid == request.auth.uid;
+
+      match /feedback/{feedbackId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasAll([
+            'submittedByUid', 'locationOwnerUid', 'locationName',
+            'feedbackType', 'reviewStatus', 'submittedAt'])
+          && request.resource.data.keys().hasOnly([
+            'submittedByUid', 'locationOwnerUid', 'locationName',
+            'feedbackType', 'comment', 'reviewStatus', 'submittedAt'])
+          && request.resource.data.submittedByUid == request.auth.uid
+          && request.resource.data.locationOwnerUid
+             == get(/databases/$(database)/documents/locations/$(locationId)).data.createdByUid
+          && request.resource.data.locationName
+             == get(/databases/$(database)/documents/locations/$(locationId)).data.placeName
+          && request.resource.data.feedbackType in [
+            'WORKING', 'NOT_WORKING', 'OUTLET_REMOVED', 'WRONG_INFORMATION']
+          && request.resource.data.reviewStatus == 'PENDING'
+          && request.resource.data.submittedAt == request.time
+          && (!('comment' in request.resource.data) || request.resource.data.comment is string);
+        allow update: if ownsLocation(locationId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewStatus'])
+          && request.resource.data.reviewStatus in ['PENDING', 'RESOLVED', 'DISMISSED'];
+        allow delete: if ownsLocation(locationId);
+      }
+    }
+
+    // Version 2 recursive matching also supports the feedback collection-group query.
+    match /{path=**}/feedback/{feedbackId} {
+      allow read: if signedIn();
+    }
+
+    match /users/{uid}/favorites/{locationId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['addedAt'])
+        && request.resource.data.addedAt == request.time;
+    }
+
+    match /users/{uid}/fcmTokens/{token} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

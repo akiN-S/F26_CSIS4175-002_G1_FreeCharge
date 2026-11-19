@@ -137,9 +137,11 @@
     <string name="map_test_loaded">Map loaded. Confirm streets and the New Westminster marker are visible.</string>
     <string name="map_test_marker">New Westminster</string>
     <string name="map_test_back">Back to modes</string>
-    <string name="finder_favorites_temporary">Favourite selections are temporary.</string>
     <string name="finder_load_failed">Could not load locations. Check your connection and reopen Finder.</string>
     <string name="finder_detail_load_failed">Could not load this location. Return to the list and try again.</string>
+    <string name="finder_favorite_save_failed">Could not update your favourite. Please try again.</string>
+    <string name="finder_favorites_load_failed">Could not load favourites. Reopen Finder to try again.</string>
+    <string name="finder_favorites_cleanup_failed">Could not remove outdated favourites. Please try again later.</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>
