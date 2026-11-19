@@ -4,24 +4,32 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import com.example.f26_csis4175_002_g1_freecharge.R;
-import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
 import androidx.lifecycle.Lifecycle;
+
+import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.FavoriteRepository;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentLocationDetailBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.model.OutletFeedback;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.ListenerRegistration;
+
 /** Loads one Firestore location using its navigation argument. */
 public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailBinding> {
-    public static final String ARG_FAVORITE = "isFavorite";
-    public static final String RESULT_FAVORITE = "finderFavoriteChanged";
+    private final FavoriteRepository favoriteRepository = new FavoriteRepository();
+    private ListenerRegistration favoritesListener;
     private final LocationRepository repository = new LocationRepository();
     private ChargingLocation location;
     private boolean favorite;
-    private boolean favoriteInitialized;
+    private boolean favoritesReady;
+    private String authenticatedUid;
 
     @NonNull
     @Override
@@ -33,7 +41,9 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        if (requireLogin() == null) return;
+        String uid = requireLogin();
+        if (uid == null) return;
+        authenticatedUid = uid;
         setAppBarTitle(getString(R.string.finder_detail_title));
         Bundle arguments = getArguments();
         String id = arguments == null ? null : arguments.getString("locationId");
@@ -44,13 +54,27 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
             showUnavailable(R.string.finder_detail_missing);
             return;
         }
-        if (!favoriteInitialized) {
-            favorite = savedInstanceState != null ? savedInstanceState.getBoolean(ARG_FAVORITE)
-                    : arguments.getBoolean(ARG_FAVORITE);
-            favoriteInitialized = true;
-        }
+        favorite = false;
+        favoritesReady = false;
         b.progressLoading.setVisibility(View.VISIBLE);
         Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
+        favoritesListener = favoriteRepository.observeFavorites(uid, (snapshot, error) -> {
+            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+            if (error != null) {
+                favoritesReady = false;
+                showToast(R.string.finder_favorites_load_failed);
+            } else if (snapshot != null) {
+                favoritesReady = true;
+                favorite = false;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    if (id.equals(document.getId())) {
+                        favorite = true;
+                        break;
+                    }
+                }
+            }
+            if (location != null) updateFavorite();
+        });
         repository.getLocation(id).addOnCompleteListener(task -> {
             if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             b.progressLoading.setVisibility(View.GONE);
@@ -90,13 +114,16 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
                 ? R.string.finder_available : R.string.finder_unavailable);
         updateFavorite();
         b.btnFavorite.setOnClickListener(v -> {
-            if (requireLogin() == null) return;
-            favorite = !favorite;
-            updateFavorite();
-            Bundle result = new Bundle();
-            result.putString("locationId", location.getId());
-            result.putBoolean(ARG_FAVORITE, favorite);
-            getParentFragmentManager().setFragmentResult(RESULT_FAVORITE, result);
+            String uid = requireLogin();
+            if (uid == null || !uid.equals(authenticatedUid) || !favoritesReady || location == null) return;
+            Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
+            Task<Void> task = favorite
+                    ? favoriteRepository.removeFavorite(uid, location.getId())
+                    : favoriteRepository.addFavorite(uid, location.getId());
+            task.addOnFailureListener(error -> {
+                if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+                showToast(R.string.finder_favorite_save_failed);
+            });
         });
         b.btnWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.WORKING));
         b.btnNotWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.NOT_WORKING));
@@ -104,6 +131,7 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     }
 
     private void updateFavorite() {
+        getBinding().btnFavorite.setEnabled(favoritesReady);
         getBinding().btnFavorite.setText(favorite ? R.string.finder_star_on : R.string.finder_star_off);
         getBinding().btnFavorite.setContentDescription(getString(favorite
                 ? R.string.finder_remove_favorite : R.string.finder_add_favorite, location.getPlaceName()));
@@ -118,13 +146,13 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     }
 
     @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putBoolean(ARG_FAVORITE, favorite);
-    }
-
-    @Override
     public void onDestroyView() {
+        if (favoritesListener != null) {
+            favoritesListener.remove();
+            favoritesListener = null;
+        }
+        favoritesReady = false;
+        authenticatedUid = null;
         location = null;
         super.onDestroyView();
     }
