@@ -10,6 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.f26_csis4175_002_g1_freecharge.R;
+import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
+import com.google.firebase.firestore.ListenerRegistration;
+import androidx.lifecycle.Lifecycle;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentFindLocationsBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
@@ -19,13 +22,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Sample-data prototype; favourite selections are not persisted to Firebase. */
+/** Live Firestore locations; favourite selections are not yet persisted. */
 public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBinding> {
     private static final String STATE_FAVORITES = "finderFavorites";
     private final List<ChargingLocation> allLocations = new ArrayList<>();
     private final Set<String> favoriteIds = new HashSet<>();
     private LocationAdapter adapter;
     private boolean loading;
+    private boolean loadFailed;
+    private final LocationRepository repository = new LocationRepository();
+    private ListenerRegistration locationsListener;
 
     @NonNull
     @Override
@@ -76,30 +82,38 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
         getBinding().cbAvailable.setOnCheckedChangeListener((button, checked) -> displayLocations());
         getBinding().cbFavorites.setOnCheckedChangeListener((button, checked) -> displayLocations());
         loading = true;
+        loadFailed = false;
+        allLocations.clear();
         displayLocations();
-        // Schedule sample loading after setup, without an artificial network delay.
-        view.post(() -> {
-            if (getView() != view) return;
-            loadSamples();
+        Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
+        locationsListener = repository.observeAllLocations((snapshot, error) -> {
+            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             loading = false;
+            loadFailed = error != null;
+            if (error != null) {
+                showToast(R.string.finder_load_failed);
+            } else if (snapshot != null) {
+                allLocations.clear();
+                allLocations.addAll(snapshot.toObjects(ChargingLocation.class));
+            }
             displayLocations();
         });
-    }
-
-    private void loadSamples() {
-        allLocations.clear();
-        allLocations.addAll(SampleLocations.create(requireContext()));
     }
 
     private void displayLocations() {
         if (adapter == null) return;
         FragmentFindLocationsBinding b = getBinding();
-        List<ChargingLocation> filtered = LocationFilter.filter(allLocations,
-                b.etSearch.getText().toString(), b.cbSeat.isChecked(),
-                b.cbAvailable.isChecked(), b.cbFavorites.isChecked(), favoriteIds);
+        List<ChargingLocation> filtered = LocationFilter.filter(
+                allLocations,
+                b.etSearch.getText().toString(),
+                b.cbSeat.isChecked(),
+                b.cbAvailable.isChecked(),
+                b.cbFavorites.isChecked(),
+                favoriteIds);
         adapter.setItems(filtered, favoriteIds);
         b.progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
         b.rvLocations.setVisibility(!loading && !filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        b.tvEmpty.setText(loadFailed ? R.string.finder_load_failed : R.string.finder_empty);
         b.tvEmpty.setVisibility(!loading && filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -111,6 +125,10 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
 
     @Override
     public void onDestroyView() {
+        if (locationsListener != null) {
+            locationsListener.remove();
+            locationsListener = null;
+        }
         getBinding().rvLocations.setAdapter(null);
         adapter = null;
         super.onDestroyView();

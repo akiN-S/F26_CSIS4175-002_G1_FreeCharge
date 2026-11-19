@@ -24,14 +24,14 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHo
         void onOpen(@NonNull String locationId);
     }
 
-    private final FavoriteListener listener;
+    private final FavoriteListener favoriteListener;
     private final LocationListener locationListener;
     private final List<ChargingLocation> items = new ArrayList<>();
     private final Set<String> favoriteIds = new HashSet<>();
 
-    public LocationAdapter(@NonNull FavoriteListener listener,
+    public LocationAdapter(@NonNull FavoriteListener favoriteListener,
                            @NonNull LocationListener locationListener) {
-        this.listener = listener;
+        this.favoriteListener = favoriteListener;
         this.locationListener = locationListener;
     }
 
@@ -51,7 +51,7 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHo
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemLocationBinding binding = ItemLocationBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(binding, listener, locationListener);
+        return new ViewHolder(binding, favoriteListener, locationListener);
     }
 
     @Override
