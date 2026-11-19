@@ -127,7 +127,6 @@
     <string name="finder_detail_title">Location details</string>
     <string name="finder_detail_missing">Location not found. Return to the list and choose a location.</string>
     <string name="finder_sample_description">Sample outlet near the seating area. Details are for demonstration only.</string>
-    <string name="finder_photo_pending">Location photo coming soon</string>
     <string name="finder_working">Working</string>
     <string name="finder_not_working">Not working</string>
     <string name="finder_report">Report a problem</string>
@@ -146,6 +145,10 @@
     <string name="finder_show_map">Map</string>
     <string name="finder_show_list">List</string>
     <string name="finder_map_failed">Could not open the map. Return to the list and try again.</string>
+    <string name="finder_photo_unavailable">Photo unavailable</string>
+    <string name="finder_photo_description">Photo of %1$s</string>
+    <string name="finder_view_details">View details</string>
+    <string name="finder_close_location">Close</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>

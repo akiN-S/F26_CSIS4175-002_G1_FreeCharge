@@ -16,6 +16,7 @@ import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentLocationDe
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.model.OutletFeedback;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
+import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -105,6 +106,9 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     private void displayLocation() {
         FragmentLocationDetailBinding b = getBinding();
         b.detailContent.setVisibility(View.VISIBLE);
+        b.locationPhoto.ivPhoto.setContentDescription(
+                getString(R.string.finder_photo_description, location.getPlaceName()));
+        PhotoLoader.load(b.locationPhoto.ivPhoto, location.getPhotoUrl());
         b.tvName.setText(location.getPlaceName());
         b.tvAddress.setText(location.getAddress());
         b.tvNeighbourhood.setText(location.getNeighbourhood());
@@ -151,6 +155,7 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
             favoritesListener.remove();
             favoritesListener = null;
         }
+        PhotoLoader.load(getBinding().locationPhoto.ivPhoto, null);
         favoritesReady = false;
         authenticatedUid = null;
         location = null;

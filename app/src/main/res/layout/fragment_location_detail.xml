@@ -12,9 +12,8 @@
             android:visibility="gone" />
         <LinearLayout android:id="@+id/detailContent" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:padding="@dimen/space_l" android:gravity="center"
-                android:text="@string/finder_photo_pending" />
+            <include android:id="@+id/locationPhoto" layout="@layout/finder_photo"
+                android:layout_width="match_parent" android:layout_height="@dimen/photo_preview_height" />
             <TextView android:id="@+id/tvName" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
             <Button android:id="@+id/btnFavorite" android:layout_width="wrap_content"
