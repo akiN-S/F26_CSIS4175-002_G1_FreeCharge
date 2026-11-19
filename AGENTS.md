@@ -9,7 +9,7 @@ FreeCharge is an Android app for finding free public electrical outlets. Users s
 - **Contributor Mode:** add, edit, and delete outlet locations they created; upload one photo per location; review feedback on their locations.
 - **Finder Mode:** browse locations on a Google Map and in a list, search and filter, save favourites, and submit availability feedback.
 
-A notification is sent to other users when a new location is added.
+When a Finder submits feedback, a notification is sent to the owner of that location. There is no new-location notification.
 
 Course project for CSIS 4175 (Mobile Application Development II), Fall 2026. Team: Akito Nakajima and Alex Kim.
 
@@ -41,7 +41,8 @@ locations/{locationId}
 └── feedback/{feedbackId}
 
 users/{uid}                     (document need not exist)
-└── favorites/{locationId}
+├── favorites/{locationId}
+└── fcmTokens/{token}
 
 Storage: locations/{locationId}/photo1.jpg
 ```
@@ -88,6 +89,15 @@ No `locationId` field; it is the parent document ID.
 | (doc ID) | string | ✓ | The favourite's `locationId` |
 | `addedAt` | timestamp | ✓ | Server timestamp |
 
+### `users/{uid}/fcmTokens/{token}`
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| (doc ID) | string | ✓ | The device's FCM registration token. One document per signed-in device |
+| `updatedAt` | timestamp | ✓ | Server timestamp. Refreshed each time the token is saved |
+
+No model class; written with a `Map`.
+
 ## Queries and indexes
 
 | Screen | Query | Index |
@@ -97,6 +107,7 @@ No `locationId` field; it is the parent document ID.
 | MyLocationsFragment | `locations` where `createdByUid == uid` order by `createdAt` desc | `createdByUid` ASC, `createdAt` DESC |
 | LocationDetailFragment | get `locations/{locationId}` | none |
 | FeedbackManagementFragment, pending count | collection group `feedback` where `locationOwnerUid == uid` and `reviewStatus == "PENDING"` order by `submittedAt` desc | collection group: `locationOwnerUid` ASC, `reviewStatus` ASC, `submittedAt` DESC |
+| Cloud Function (feedback notification) | get all documents in `users/{locationOwnerUid}/fcmTokens` (Admin SDK) | none |
 
 Keep `firestore.indexes.json` in sync with this table.
 
@@ -115,7 +126,14 @@ Keep `firestore.indexes.json` in sync with this table.
 2. Delete the location document.
 3. Delete the Storage photo.
 
-**Submit feedback:** copy `locationOwnerUid` and `locationName` from the location; set `reviewStatus` to `PENDING`.
+**Submit feedback:** copy `locationOwnerUid` and `locationName` from the location; set `reviewStatus` to `PENDING`. The client does not send the notification; the Cloud Function does.
+
+**Register FCM token:** after sign-in (and on app start when already signed in) and in `onNewToken()`, set `users/{uid}/fcmTokens/{token}` with `updatedAt`. Skip if no user is signed in.
+
+**Sign out**
+1. Delete `users/{uid}/fcmTokens/{token}` for this device (must run while still authenticated).
+2. Call `FirebaseAuth.signOut()`.
+3. If step 1 fails (for example offline), still sign out; the client-side owner check in `FreeChargeMessagingService` prevents the next user from seeing the previous user's notifications.
 
 **Stale favourites:** when building the favourites list, hide favourites whose location is missing. Delete the stale favourite document only if the `locations` snapshot came from the server (`!snapshot.getMetadata().isFromCache()`); never delete based on a cache-only snapshot.
 
@@ -130,6 +148,7 @@ Client-side, case-insensitive contains-match on `placeName`, `address`, and `nei
 - `locations/{id}`: read if signed in. Create if `createdByUid == request.auth.uid` and required fields are valid. Update/delete by owner only; `createdByUid` must not change.
 - `locations/{id}/feedback/{fid}`: read if signed in. Create if `submittedByUid == request.auth.uid`, `locationOwnerUid` equals the parent's `createdByUid`, and `reviewStatus == "PENDING"`. Update by location owner only, and only `reviewStatus` may change. Delete by location owner only.
 - `users/{uid}/favorites/{locationId}`: read/write only if `request.auth.uid == uid`.
+- `users/{uid}/fcmTokens/{token}`: read/write only if `request.auth.uid == uid`. The Cloud Function reads tokens with the Admin SDK, which bypasses rules.
 
 **`storage.rules`**
 
@@ -137,9 +156,18 @@ Client-side, case-insensitive contains-match on `placeName`, `address`, and `nei
 
 ## Notifications
 
-- `functions/index.js` triggers on create of `locations/{locationId}` and sends a data message to FCM topic `new_locations` with `locationId` and `createdByUid`.
-- `FreeChargeMessagingService` skips messages where `createdByUid` is the current user.
-- Tapping a notification navigates with the `locationId` argument.
+Only one notification exists: **feedback submitted**, sent to the location owner. Do not add FCM topics or a new-location notification.
+
+- `functions/index.js` triggers on create of `locations/{locationId}/feedback/{feedbackId}`.
+    - Skip if `submittedByUid == locationOwnerUid` (owner gave feedback on their own location).
+    - Read all tokens in `users/{locationOwnerUid}/fcmTokens` and send a **data message** to each token.
+    - Payload: `locationId`, `feedbackId`, `locationOwnerUid`, `locationName`, `feedbackType`.
+    - Delete token documents for which FCM returns `messaging/registration-token-not-registered` or `messaging/invalid-registration-token`.
+- `FreeChargeMessagingService`
+    - `onMessageReceived()`: show the notification only if `locationOwnerUid` equals the current user's UID; otherwise ignore it.
+    - `onNewToken()`: save the token as described in **Register FCM token**.
+- Notification channel: `feedback` (one channel only). Text is built from `locationName` and `feedbackType` using string resources.
+- Tapping the notification opens `FeedbackManagementFragment` in Contributor Mode. If the user is not signed in, go to login first.
 - Request `POST_NOTIFICATIONS` at runtime on Android 13+.
 
 ## Project structure
@@ -155,7 +183,7 @@ ui/finder/      FindLocationsFragment, LocationAdapter, LocationDetailFragment
 ui/map/         MapFragment, MapPickerFragment
 ui/feedback/    SubmitFeedbackFragment, FeedbackManagementFragment
 data/firebase/  AuthRepository, LocationRepository, FeedbackRepository,
-                FavoriteRepository, PhotoStorageRepository
+                FavoriteRepository, PhotoStorageRepository, FcmTokenRepository
 notification/   FreeChargeMessagingService, NotificationHelper
 util/           LocationFilter, PhotoValidator, PhotoLoader
 functions/index.js
@@ -180,13 +208,15 @@ Extend existing files (`MainActivity.java`, `BaseFragment.java`, `nav_graph.xml`
 | `MainActivity`, `BaseFragment`, `activity_main.xml`, `nav_graph.xml`, resource files, `AndroidManifest.xml`, Gradle files, model classes, `firestore.rules`, `firestore.indexes.json` | Shared |
 | Contributor screens, `AddEditLocationFragment`, `MapPickerFragment`, `LocationRepository` | Akito |
 | Photos: `PhotoStorageRepository`, `PhotoValidator`, `PhotoLoader`, `storage.rules` | Akito |
-| Notifications: `FreeChargeMessagingService`, `NotificationHelper`, `functions/index.js` | Akito |
+| Notifications: `FreeChargeMessagingService`, `NotificationHelper`, `FcmTokenRepository`, `functions/index.js` | Akito |
 | Auth screens, `AuthRepository`, `ModeSelectionFragment` | Alex |
 | Finder screens, `MapFragment`, `LocationAdapter`, `LocationFilter` | Alex |
 | Favourites: `FavoriteRepository` | Alex |
 | Feedback: `SubmitFeedbackFragment`, `FeedbackManagementFragment`, `FeedbackRepository` | Alex |
 
 When a change touches a shared file, keep the diff minimal and limited to the task.
+
+Cross-owner touch points for notifications: `AuthRepository` (Alex) calls `FcmTokenRepository` (Akito) on sign-in and before sign-out. `FeedbackRepository` (Alex) is unchanged; its feedback documents are the Cloud Function's trigger, so their field names must not change without telling Akito.
 
 ## Git workflow
 
