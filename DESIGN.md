@@ -3,7 +3,7 @@
 **Course:** CSIS 4175-002 – Mobile Application Development II
 **Term:** Fall 2026
 **Team members:** Akito Nakajima (Student ID: 300422052) and Alex Kim (Student ID: 300427965)
-**Document status:** Fourth draft (NoSQL data design, Firestore-only storage, feature-based responsibilities)
+**Document status:** Fifth draft (NoSQL data design, Firestore-only storage, feature-based responsibilities, feedback notifications replace new-location notifications)
 
 ---
 
@@ -15,7 +15,7 @@ FreeCharge: Free Electrical Outlet Finder
 
 ### Project description
 
-FreeCharge is an Android application that helps people find publicly accessible electrical outlets for charging personal devices. Charging locations will appear on a live Google Map and in a searchable list. Authenticated users can add and maintain outlet locations, indicate whether a seat is available beside the socket, upload one useful location photo, save favourite locations, and receive a notification when a new location is added.
+FreeCharge is an Android application that helps people find publicly accessible electrical outlets for charging personal devices. Charging locations will appear on a live Google Map and in a searchable list. Authenticated users can add and maintain outlet locations, indicate whether a seat is available beside the socket, upload one useful location photo, save favourite locations, and submit availability feedback. When a Finder submits feedback, the contributor who owns that location receives a notification.
 
 The application will be developed in Android Studio using Java and XML layouts. Firebase Authentication will identify users, Cloud Firestore will store and share all application data between devices, Firebase Storage will store location photos, Firebase Cloud Messaging will deliver notifications, and Google Maps SDK for Android will display outlet markers. Cloud Firestore's built-in offline persistence will cache data on the device, so no separate local database is used. Favourites are stored per user in Firestore, so they are available on any device the user signs in to.
 
@@ -26,7 +26,7 @@ Each authenticated account can switch between two clearly separated modes:
 
 The main workflow is:
 
-> User signs in → switches to Contributor Mode → selects a point on the map, previews a photo, and adds a location → other users receive a notification → a user switches to Finder Mode → opens the map marker and location details → submits availability feedback.
+> User signs in → switches to Contributor Mode → selects a point on the map, previews a photo, and adds a location → another user switches to Finder Mode → opens the map marker and location details → submits availability feedback → the contributor receives a notification → opens it and resolves or dismisses the feedback.
 
 ---
 
@@ -53,7 +53,7 @@ The objectives of FreeCharge are to:
 - Provide offline access to previously loaded data using Firestore offline persistence.
 - Store each user's favourites in Firestore so they follow the user across devices.
 - Upload, replace, display, and delete one photo for each location using Firebase Storage.
-- Notify authenticated users when a new charging location is added.
+- Notify contributors when a Finder submits feedback for one of their locations, so outdated information is corrected quickly.
 - Demonstrate complete Create, Read, Update, and Delete operations.
 - Provide structured navigation using activities and fragments.
 - Apply input validation, error handling, confirmation dialogs, and user feedback.
@@ -99,7 +99,7 @@ Their purpose for using FreeCharge is to add reliable charging locations, keep l
 - Register and sign in with email and password using Firebase Authentication.
 - Switch between Finder Mode and Contributor Mode from the menu.
 - Keep the authenticated Firebase user ID available for ownership checks.
-- Receive a notification when a new charging location is added.
+- Register the device for notifications on sign-in and unregister it on sign-out.
 - Validate required fields and display clear error messages.
 - Display confirmation and error feedback using dialogs, Toasts, or Snackbars.
 
@@ -117,6 +117,8 @@ Their purpose for using FreeCharge is to add reliable charging locations, keep l
 - Open the details of an existing listing.
 - Edit a listing and save its updated information.
 - Delete a listing, its feedback, and its Firebase Storage photo after accepting a confirmation dialog.
+- Receive a notification when a Finder submits feedback for one of the contributor's listings.
+- Open the feedback list directly from the notification.
 - View feedback submitted for the contributor's listings.
 - Mark feedback as resolved or dismissed after reviewing it.
 
@@ -151,7 +153,18 @@ Each location will support one photo. The Contributor selects an image using the
 
 Any authenticated user can view location photos. Only the authenticated user who created a location can upload, replace, or delete its photo. Storage rules will accept image MIME types only and limit each image to approximately 5 MB.
 
-When a new location document is created, a Cloud Function will send a Firebase Cloud Messaging notification to the `new_locations` topic. The message includes `createdByUid` so the creator's own device does not display the notification. Tapping the notification will open the new location in FreeCharge. On Android 13 and later, the app requests the `POST_NOTIFICATIONS` runtime permission.
+FreeCharge sends one kind of notification: **feedback submitted**. It goes only to the contributor who owns the location, because that person is the one who can act on it. A broadcast notification for every new location was considered and dropped, because most users would receive notifications about places that are not relevant to them.
+
+FCM topics cannot target a single user, so each device registers its FCM token under the signed-in user:
+
+1. After sign-in, and whenever FCM issues a new token (`onNewToken()`), the app saves the token to `users/{uid}/fcmTokens/{token}`.
+2. Before signing out, the app deletes its token document so the next user of the device does not receive the previous user's notifications.
+3. When a document is created in `locations/{locationId}/feedback`, a Cloud Function reads `locationOwnerUid` from the new feedback (already denormalized, so no extra read of the location is needed), loads that user's tokens, and sends a data message to each device. Feedback that the owner submits on their own location is skipped.
+4. Tokens that FCM reports as no longer valid are deleted by the Cloud Function.
+5. On the device, `FreeChargeMessagingService` displays the notification only if `locationOwnerUid` matches the current user. This is a safety net in case a token was not deleted at sign-out (for example, when signing out offline).
+6. Tapping the notification opens the feedback management screen in Contributor Mode.
+
+On Android 13 and later, the app requests the `POST_NOTIFICATIONS` runtime permission.
 
 ### 4.6 Search design
 
@@ -202,7 +215,7 @@ If the dataset grows, server-side search (Firestore full-text search or an exter
 - **MapPickerFragment:** Allows a contributor to select an exact marker position on Google Maps.
 - **MyLocationsFragment:** Displays and manages outlet locations in a RecyclerView.
 - **ContributorLocationDetailFragment:** Shows a location with Edit and Delete actions.
-- **FeedbackManagementFragment:** Allows a contributor to review and resolve outlet feedback.
+- **FeedbackManagementFragment:** Allows a contributor to review and resolve outlet feedback. Also opened when the contributor taps a feedback notification.
 
 ### 5.4 Finder fragments
 
@@ -232,7 +245,7 @@ The project is intended not only to implement features but also to practise and 
 - **Firebase Task listeners:** success, failure, and completion listeners will handle authentication, Firestore, and Storage operations.
 - **Firestore snapshot listeners:** real-time listeners will update the map, lists, and favourites, and `SnapshotMetadata.isFromCache()` will show offline state.
 - **RecyclerView pattern:** adapters, view holders, and item listeners will connect location data to list screens.
-- **FCM service:** a `FirebaseMessagingService` subclass will demonstrate receiving data and creating an Android notification.
+- **FCM service:** a `FirebaseMessagingService` subclass will demonstrate receiving data, checking the recipient, creating an Android notification, and saving refreshed tokens in `onNewToken()`.
 
 For the report and presentation, the team will explain why each shared method or listener is used, when it runs in the Android lifecycle, and how errors are handled. This keeps the project focused on learning the implementation rather than only showing completed screens.
 
@@ -244,9 +257,9 @@ For the report and presentation, the team will explain why each shared method or
 
 - **Cloud Firestore is the only database.** All shared and per-user data is stored in Firestore. No local SQL database is used.
 - **Firestore offline persistence** (enabled by default on Android) caches documents the user has read, so the map, lists, details, and favourites work offline. Writes made offline are queued and sent when the connection returns.
-- **Per-user data lives under the user.** Favourites are stored in `users/{uid}/favorites`, so they are private to the user and available on any device.
+- **Per-user data lives under the user.** Favourites are stored in `users/{uid}/favorites`, so they are private to the user and available on any device. Notification device tokens are stored in `users/{uid}/fcmTokens` for the same reason.
 - **Design for queries, not tables.** Each collection is shaped around the screens that read it. Some fields are duplicated (denormalized) so that a screen can be served by a single query without joins.
-- **No automatic cascading deletes.** Firestore does not delete related documents automatically. Each relationship has an explicit cleanup strategy (see 6.7).
+- **No automatic cascading deletes.** Firestore does not delete related documents automatically. Each relationship has an explicit cleanup strategy (see 6.8).
 - **Server timestamps.** `createdAt`, `updatedAt`, `submittedAt`, and `addedAt` use `FieldValue.serverTimestamp()` (Firestore `Timestamp`) rather than client-generated `long` values.
 
 ### 6.2 Collection structure
@@ -256,7 +269,8 @@ locations/{locationId}                      ← ChargingLocation document
 └── feedback/{feedbackId}                   ← OutletFeedback documents (subcollection)
 
 users/{uid}                                 ← no fields required (path container only)
-└── favorites/{locationId}                  ← one document per favourite location
+├── favorites/{locationId}                  ← one document per favourite location
+└── fcmTokens/{token}                       ← one document per signed-in device
 
 Firebase Storage:
 locations/{locationId}/photo1.jpg           ← one photo per location
@@ -268,6 +282,7 @@ flowchart TD
         L["locations/{locationId}"]
         F["locations/{locationId}/feedback/{feedbackId}"]
         FAV["users/{uid}/favorites/{locationId}"]
+        TOK["users/{uid}/fcmTokens/{token}"]
         L --> F
     end
     subgraph Storage["Firebase Storage"]
@@ -275,12 +290,14 @@ flowchart TD
     end
     L -. photoPath .-> P
     FAV -. document ID = locationId .-> L
+    F -. locationOwnerUid .-> TOK
     A["Firebase Auth user (uid)"] -. createdByUid .-> L
     A -. submittedByUid .-> F
     A -. path .-> FAV
+    A -. path .-> TOK
 ```
 
-The Firebase Authentication user is referenced by `uid`. The `users/{uid}` document itself does not need to exist; it is only the parent path of the `favorites` subcollection.
+The Firebase Authentication user is referenced by `uid`. The `users/{uid}` document itself does not need to exist; it is only the parent path of the `favorites` and `fcmTokens` subcollections.
 
 ### 6.3 `locations/{locationId}`
 
@@ -369,7 +386,24 @@ Example document (`users/aB3xY9.../favorites/Xk29...`):
 
 The app keeps a snapshot listener on `users/{uid}/favorites` and holds the favourite IDs as a `Set<String>`. The favourite star in the list and details screens, and the "favourites only" filter, read from this set.
 
-### 6.6 Queries by screen
+### 6.6 `users/{uid}/fcmTokens/{token}`
+
+| Field | Type | Required | Purpose |
+|---|---|---|---|
+| (document ID) | string | ✓ | The device's FCM registration token. Using it as the ID prevents duplicate entries for the same device |
+| `updatedAt` | timestamp | ✓ | Server timestamp, refreshed whenever the token is saved |
+
+Example document (`users/aB3xY9.../fcmTokens/dX7k...:APA91b...`):
+
+```json
+{
+  "updatedAt": "<server timestamp>"
+}
+```
+
+A user who signs in on two devices has two token documents, so both devices receive the notification. The Cloud Function reads this subcollection with the Admin SDK; the app only writes and deletes its own device's token.
+
+### 6.7 Queries by screen
 
 | Screen | Query | Index |
 |---|---|---|
@@ -379,8 +413,9 @@ The app keeps a snapshot listener on `users/{uid}/favorites` and holds the favou
 | LocationDetailFragment | Get `locations/{locationId}` | None |
 | FeedbackManagementFragment | Collection-group `feedback` where `locationOwnerUid == currentUid` and `reviewStatus == "PENDING"`, ordered by `submittedAt` desc | Collection-group composite: `locationOwnerUid` ASC, `reviewStatus` ASC, `submittedAt` DESC |
 | MyLocationsFragment ("N pending reports") | Same collection-group query as above, grouped by parent location ID on the client | Same as above |
+| Cloud Function (feedback notification) | Get all documents in `users/{locationOwnerUid}/fcmTokens` | None |
 
-### 6.7 Write operations and cleanup
+### 6.8 Write operations and cleanup
 
 | Operation | Steps |
 |---|---|
@@ -388,10 +423,13 @@ The app keeps a snapshot listener on `users/{uid}/favorites` and holds the favou
 | Edit location | Update changed fields and `updatedAt`. `createdByUid` is never sent. |
 | Replace photo | Upload to the same path → update `photoUrl` and `updatedAt`. |
 | Delete location | Delete all documents in `feedback` with a `WriteBatch` → delete the location document → delete the Storage photo. |
-| Submit feedback | Add a document to `locations/{id}/feedback` with `locationOwnerUid` and `locationName` copied from the location. |
+| Submit feedback | Add a document to `locations/{id}/feedback` with `locationOwnerUid` and `locationName` copied from the location. The Cloud Function then notifies the owner. |
 | Review feedback | Update `reviewStatus` (location owner only). |
 | Add favourite | Set `users/{uid}/favorites/{locationId}` with `addedAt`. |
 | Remove favourite | Delete `users/{uid}/favorites/{locationId}`. |
+| Register token | After sign-in and in `onNewToken()`: set `users/{uid}/fcmTokens/{token}` with `updatedAt`. |
+| Sign out | Delete `users/{uid}/fcmTokens/{token}` for this device → `FirebaseAuth.signOut()`. If the delete fails, sign out anyway; the recipient check in `FreeChargeMessagingService` hides other users' notifications. |
+| Invalid token cleanup | The Cloud Function deletes token documents that FCM reports as unregistered or invalid. |
 
 **Cleanup of deleted locations in favourites.** When a location is deleted, the owner cannot delete other users' favourites because each user's favourites are private. Instead, each user's app cleans up its own stale favourites:
 
@@ -410,7 +448,7 @@ for (String favId : favoriteIds) {
 }
 ```
 
-### 6.8 Security Rules summary
+### 6.9 Security Rules summary
 
 **Firestore (`firestore.rules`)**
 
@@ -419,6 +457,9 @@ for (String favId : favoriteIds) {
 | `locations/{id}` | Authenticated users | Authenticated; `createdByUid == request.auth.uid`; required fields valid | Owner only; `createdByUid` unchanged | Owner only |
 | `locations/{id}/feedback/{fid}` | Authenticated users | Authenticated; `submittedByUid == request.auth.uid`; `locationOwnerUid` matches the parent's `createdByUid`; `reviewStatus == "PENDING"` | Location owner only; only `reviewStatus` may change | Location owner only (used when deleting the location) |
 | `users/{uid}/favorites/{locationId}` | `request.auth.uid == uid` | `request.auth.uid == uid` | `request.auth.uid == uid` | `request.auth.uid == uid` |
+| `users/{uid}/fcmTokens/{token}` | `request.auth.uid == uid` | `request.auth.uid == uid` | `request.auth.uid == uid` | `request.auth.uid == uid` |
+
+The Cloud Function uses the Admin SDK, which is not subject to Security Rules, so it can read any user's tokens without opening them to other clients.
 
 **Storage (`storage.rules`)**
 
@@ -426,16 +467,16 @@ for (String favId : favoriteIds) {
 |---|---|---|
 | `locations/{locationId}/photo1.jpg` | Authenticated users | Image MIME type, under ~5 MB, and the requester is the location owner. On create, the location document does not exist yet, so the rule checks ownership through Firestore when the document exists and allows authenticated users to upload when it does not. |
 
-### 6.9 External services
+### 6.10 External services
 
 - **Firebase Authentication:** registers users, signs them in, and provides the current UID.
-- **Cloud Firestore:** stores `locations`, their `feedback` subcollections, and each user's `favorites`, with offline persistence enabled (default on Android).
+- **Cloud Firestore:** stores `locations`, their `feedback` subcollections, and each user's `favorites` and `fcmTokens`, with offline persistence enabled (default on Android).
 - **Firebase Storage:** stores one image at `locations/{locationId}/photo1.jpg`.
-- **Firebase Cloud Messaging:** sends a new-location notification to the `new_locations` topic.
-- **Cloud Function:** runs when `locations/{locationId}` is created and sends the FCM topic message.
+- **Firebase Cloud Messaging:** delivers the feedback notification to each of the location owner's registered devices (by token, not by topic).
+- **Cloud Function:** runs when `locations/{locationId}/feedback/{feedbackId}` is created, reads the owner's tokens, sends the FCM message, and removes invalid tokens.
 - **Google Maps SDK for Android:** displays markers and lets contributors pick a position. Only basic dynamic maps are used.
 
-### 6.10 Pricing and cost control
+### 6.11 Pricing and cost control
 
 - Cloud Storage for Firebase and Cloud Functions require the **Blaze (pay-as-you-go)** plan. Expected usage for this project is within the no-cost quotas.
 - Basic Google Maps on Android (Maps SDK for Android without a Map ID) is billed at no charge. The project uses the same Google Cloud project and billing account as Firebase.
@@ -458,6 +499,7 @@ erDiagram
     AUTH_USER ||--o{ LOCATION : "creates (createdByUid)"
     AUTH_USER ||--o{ FEEDBACK : "submits (submittedByUid)"
     AUTH_USER ||--o{ FAVORITE : "owns (users/{uid})"
+    AUTH_USER ||--o{ FCM_TOKEN : "registers (users/{uid})"
     LOCATION ||--o{ FEEDBACK : "subcollection"
     LOCATION ||--o{ FAVORITE : "referenced by ID"
 
@@ -495,9 +537,13 @@ erDiagram
         string id "users/{uid}/favorites/{locationId}"
         timestamp addedAt
     }
+    FCM_TOKEN {
+        string id "users/{uid}/fcmTokens/{token}"
+        timestamp updatedAt
+    }
 ```
 
-This diagram shows logical relationships. In Firestore, feedback is physically nested under its location, and favourites are nested under the user. References between documents are not enforced by the database, so deleted locations are cleaned up as described in 6.7.
+This diagram shows logical relationships. In Firestore, feedback is physically nested under its location, and favourites and FCM tokens are nested under the user. References between documents are not enforced by the database, so deleted locations are cleaned up as described in 6.8.
 
 ---
 
@@ -522,7 +568,7 @@ flowchart LR
         UC10(("View location details"))
         UC11(("Submit outlet feedback"))
         UC12(("Mark favourite"))
-        UC13(("Receive new-location notification"))
+        UC13(("Receive feedback notification"))
     end
 
     U --> UC1
@@ -534,12 +580,13 @@ flowchart LR
     C --> UC5
     C --> UC6
     C --> UC7
+    C --> UC13
     F --> UC8
     F --> UC9
     F --> UC10
     F --> UC11
     F --> UC12
-    F --> UC13
+    UC11 -. triggers .-> UC13
 ```
 
 ---
@@ -566,24 +613,32 @@ sequenceDiagram
     App-->>Contributor: Show success message
 ```
 
-### 9.2 Sequence diagram 2: Finder receives a new-location notification
+### 9.2 Sequence diagram 2: Contributor receives a feedback notification
 
 ```mermaid
 sequenceDiagram
     actor Finder
-    participant App as FreeCharge App
+    participant FApp as Finder's App
     participant DB as Cloud Firestore
     participant Fn as Cloud Function
     participant FCM as Firebase Cloud Messaging
+    participant CApp as Contributor's App
+    actor Contributor
 
-    DB->>Fn: onCreate locations/{id}
-    Fn->>FCM: Send to topic new_locations
-    FCM-->>App: Data message (locationId, createdByUid)
-    App-->>Finder: Display notification (skipped if createdByUid is the current user)
-    Finder->>App: Tap notification
-    App->>DB: Get locations/{id}
-    DB-->>App: Location and photo URL
-    App-->>Finder: Display marker and location details
+    Finder->>FApp: Tap Working / Not Working / Report a Problem
+    FApp->>DB: Add locations/{id}/feedback/{fid} (locationOwnerUid, locationName, PENDING)
+    DB->>Fn: onCreate locations/{id}/feedback/{fid}
+    Fn->>Fn: Skip if submittedByUid == locationOwnerUid
+    Fn->>DB: Get users/{locationOwnerUid}/fcmTokens
+    DB-->>Fn: Device tokens
+    Fn->>FCM: Send data message to each token
+    FCM-->>CApp: Data message (locationId, feedbackId, locationOwnerUid, locationName, feedbackType)
+    CApp->>CApp: Show only if locationOwnerUid == current user
+    CApp-->>Contributor: Display notification
+    Contributor->>CApp: Tap notification
+    CApp->>DB: Collection-group query on pending feedback
+    DB-->>CApp: Pending feedback list
+    CApp-->>Contributor: Display FeedbackManagementFragment
 ```
 
 ---
@@ -767,14 +822,15 @@ Work is divided **by feature**. Each member owns a feature end to end, from the 
 
 | Module or file | Responsibility |
 |---|---|
-| `notification/FreeChargeMessagingService.java` | Receive Firebase Cloud Messaging data, skip messages created by the current user, and create the Android notification. |
-| `notification/NotificationHelper.java` | Create the notification channel, build notifications, attach the `locationId` deep link, and request the notification permission. |
-| `functions/index.js` | Trigger when a new Firestore location is created and send the FCM topic message. |
+| `notification/FreeChargeMessagingService.java` | Receive Firebase Cloud Messaging data, show the notification only when `locationOwnerUid` is the current user, and save refreshed tokens in `onNewToken()`. |
+| `notification/NotificationHelper.java` | Create the `feedback` notification channel, build notifications, open `FeedbackManagementFragment` on tap, and request the notification permission. |
+| `data/firebase/FcmTokenRepository.java` | Save the device token to `users/{uid}/fcmTokens/{token}` and delete it before sign-out. |
+| `functions/index.js` | Trigger when a feedback document is created, read the owner's tokens, send the FCM message, and delete invalid tokens. |
 
 #### Akito testing and documentation
 
-- Test location add/edit/delete, ownership restrictions on edit and delete, map position selection, photo selection, preview, size/type rejection, replacement, deletion, cleanup when a save fails, notification permission, foreground/background notification handling, and notification-click navigation.
-- Explain Activity Result callbacks, the location save sequence, Firebase Storage tasks, `WriteBatch` deletion, Cloud Functions triggers, and `FirebaseMessagingService` in the report and presentation.
+- Test location add/edit/delete, ownership restrictions on edit and delete, map position selection, photo selection, preview, size/type rejection, replacement, deletion, cleanup when a save fails, notification permission, foreground/background notification handling, notification-click navigation, token registration and removal on sign-in and sign-out, no notification for an owner's own feedback, no notification for another user signed in on the same device, and delivery to two devices signed in as the same contributor.
+- Explain Activity Result callbacks, the location save sequence, Firebase Storage tasks, `WriteBatch` deletion, Cloud Functions triggers, FCM token targeting versus topics, and `FirebaseMessagingService` in the report and presentation.
 
 ### 11.3 Alex Kim — Authentication, mode selection, Finder, favourites, and feedback
 
@@ -798,7 +854,7 @@ Status checked against the current working tree on 2026-11-14. Finder list and d
 | `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Partial: sample-data RecyclerView, ArrayList-backed adapter, search, combined filters, favourite stars, loading/empty states, and details navigation are implemented. Live Firestore reads, persisted favourites, and map/list switching remain. |
 | `util/LocationFilter.java` | Client-side text search and seat, availability, and favourites filters (section 4.6). | Implemented: case-insensitive contains search across name, address, and neighbourhood using Locale.ROOT; combined seat, availability, and favourites filters; null optional fields and blank queries supported. Runtime verification remains. |
 | `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Partial: sample details and layout, missing-location message, temporary favourite toggle synchronized with the list, and Working/Not Working/Report navigation with locationId and feedback-type selection are implemented. Live reads, persisted favourites, and photo integration remain. |
-| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.7). | Not started: repository and stale-favourite cleanup are absent. |
+| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.8). | Not started: repository and stale-favourite cleanup are absent. |
 
 #### Feedback (submission and management)
 
@@ -822,7 +878,9 @@ These boundaries are fixed early so both members can work in parallel:
 
 - **Firestore field names and paths:** as defined in section 6.
 - **`LocationRepository` API:** method names for observing all locations, getting one location, and the contributor's own locations (owned by Akito, consumed by Alex).
-- **Navigation argument:** screens that show a location receive `locationId` (a String). Notification deep links use the same argument.
+- **Navigation argument:** screens that show a location receive `locationId` (a String). Feedback notifications open `FeedbackManagementFragment`; the payload also carries `locationId` under the same name.
+- **Sign-in and sign-out hooks:** `AuthRepository` (Alex) calls `FcmTokenRepository` (Akito) to save the token after sign-in and to delete it before `FirebaseAuth.signOut()`.
+- **Feedback trigger:** the Cloud Function (Akito) reads `submittedByUid`, `locationOwnerUid`, `locationName`, and `feedbackType` from feedback documents written by `FeedbackRepository` (Alex). These field names must not change without agreement.
 - **Separate adapters:** the Finder list (`LocationAdapter`, Alex) and the contributor list (`MyLocationsAdapter`, Akito) are separate classes to avoid conflicts.
 - **Test data:** until the add-location screen is ready, Alex enters sample locations in the Firebase console so Finder screens can be developed in parallel.
 
