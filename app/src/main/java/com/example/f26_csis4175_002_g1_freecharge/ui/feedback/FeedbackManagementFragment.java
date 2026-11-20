@@ -62,6 +62,8 @@ public class FeedbackManagementFragment
             if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             hideLoading();
             if (error != null) {
+                getBinding().tvEmpty.setText(R.string.feedback_load_failed);
+                getBinding().tvEmpty.setVisibility(View.VISIBLE);
                 showToast(R.string.feedback_load_failed);
                 return;
             }
@@ -75,6 +77,7 @@ public class FeedbackManagementFragment
     private void displayFeedback(@NonNull QuerySnapshot snapshot) {
         List<FeedbackItem> items = createFeedbackItems(snapshot);
         adapter.setItems(items);
+        getBinding().tvEmpty.setText(R.string.feedback_no_pending);
         getBinding().tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 

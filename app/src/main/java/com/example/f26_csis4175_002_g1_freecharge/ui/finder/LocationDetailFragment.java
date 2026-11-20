@@ -16,6 +16,7 @@ import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentLocationDe
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.model.OutletFeedback;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
+import com.example.f26_csis4175_002_g1_freecharge.ui.feedback.SubmitFeedbackFragment;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 
 import com.google.android.gms.tasks.Task;
@@ -144,8 +145,8 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     private void openFeedback(@NonNull OutletFeedback.Type type) {
         if (requireLogin() == null) return;
         Bundle arguments = new Bundle();
-        arguments.putString("locationId", location.getId());
-        arguments.putString("feedbackType", type.name());
+        arguments.putString(SubmitFeedbackFragment.ARG_LOCATION_ID, location.getId());
+        arguments.putString(SubmitFeedbackFragment.ARG_FEEDBACK_TYPE, type.name());
         navController.navigate(R.id.action_locationDetailFragment_to_submitFeedbackFragment, arguments);
     }
 
