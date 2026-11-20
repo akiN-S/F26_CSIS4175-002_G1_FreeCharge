@@ -142,6 +142,10 @@
     <string name="finder_favorite_save_failed">Could not update your favourite. Please try again.</string>
     <string name="finder_favorites_load_failed">Could not load favourites. Reopen Finder to try again.</string>
     <string name="finder_favorites_cleanup_failed">Could not remove outdated favourites. Please try again later.</string>
+    <string name="finder_map_title">Outlet map</string>
+    <string name="finder_show_map">Map</string>
+    <string name="finder_show_list">List</string>
+    <string name="finder_map_failed">Could not open the map. Return to the list and try again.</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>

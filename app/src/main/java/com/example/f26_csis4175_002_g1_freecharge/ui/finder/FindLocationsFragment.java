@@ -83,6 +83,22 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
             arguments.putString("locationId", id);
             navController.navigate(R.id.action_findLocationsFragment_to_locationDetailFragment, arguments);
         });
+        getBinding().btnMap.setOnClickListener(v -> {
+            if (requireLogin() == null) return;
+            FragmentFindLocationsBinding b = getBinding();
+            navController.navigate(R.id.action_findLocationsFragment_to_mapFragment,
+                    FinderFilters.create(b.etSearch.getText().toString(), b.cbSeat.isChecked(),
+                            b.cbAvailable.isChecked(), b.cbFavorites.isChecked()));
+        });
+        getParentFragmentManager().setFragmentResultListener(
+                FinderFilters.RESULT, getViewLifecycleOwner(), (key, filters) -> {
+                    FragmentFindLocationsBinding b = getBinding();
+                    b.etSearch.setText(filters.getString(FinderFilters.QUERY, ""));
+                    b.cbSeat.setChecked(filters.getBoolean(FinderFilters.SEAT));
+                    b.cbAvailable.setChecked(filters.getBoolean(FinderFilters.AVAILABLE));
+                    b.cbFavorites.setChecked(filters.getBoolean(FinderFilters.FAVORITES));
+                    displayLocations();
+                });
         getBinding().rvLocations.setLayoutManager(new LinearLayoutManager(requireContext()));
         getBinding().rvLocations.setAdapter(adapter);
         getBinding().etSearch.addTextChangedListener(new TextWatcher() {
