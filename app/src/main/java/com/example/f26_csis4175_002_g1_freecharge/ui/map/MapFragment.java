@@ -19,6 +19,7 @@ import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 import com.example.f26_csis4175_002_g1_freecharge.ui.finder.FinderFilters;
 import com.example.f26_csis4175_002_g1_freecharge.util.LocationFilter;
+import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.SupportMapFragment;
@@ -33,10 +34,12 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /** Finder map using basic Maps SDK features and client-side filtering. */
 public class MapFragment extends BaseFragment<FragmentMapBinding> {
+    private static final String STATE_SELECTED = "finderSelectedLocation";
     private static final String STATE_CAMERA = "finderMapCamera";
     private static final float LOCATION_ZOOM = 14f;
     private final LocationRepository locations = new LocationRepository();
@@ -48,6 +51,9 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
     private GoogleMap map;
     private CameraPosition camera;
     private Bundle filterState;
+    private String selectedLocationId;
+    private String loadedPhotoUrl;
+    private String loadedPhotoLocationId;
     private boolean loading;
     private boolean loadFailed;
     private boolean favoritesReady;
@@ -75,7 +81,15 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
             b.cbAvailable.setChecked(filters.getBoolean(FinderFilters.AVAILABLE));
             b.cbFavorites.setChecked(filters.getBoolean(FinderFilters.FAVORITES));
         }
-        if (savedInstanceState != null) camera = savedInstanceState.getParcelable(STATE_CAMERA);
+        if (savedInstanceState != null) {
+            camera = savedInstanceState.getParcelable(STATE_CAMERA);
+            selectedLocationId = savedInstanceState.getString(STATE_SELECTED);
+        }
+        b.btnViewDetails.setOnClickListener(v -> openSelectedLocation());
+        b.btnCloseLocation.setOnClickListener(v -> {
+            selectedLocationId = null;
+            hideLocationPanel();
+        });
         loading = true;
         loadFailed = false;
         favoritesReady = false;
@@ -110,11 +124,15 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
             if (lifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             map = googleMap;
             if (camera != null) map.moveCamera(CameraUpdateFactory.newCameraPosition(camera));
-            map.setOnInfoWindowClickListener(marker -> {
-                if (requireLogin() == null || !(marker.getTag() instanceof String)) return;
-                Bundle arguments = new Bundle();
-                arguments.putString("locationId", (String) marker.getTag());
-                navController.navigate(R.id.action_mapFragment_to_locationDetailFragment, arguments);
+            map.setOnMarkerClickListener(marker -> {
+                if (!(marker.getTag() instanceof String)) return false;
+                selectedLocationId = (String) marker.getTag();
+                showSelectedLocation();
+                return true;
+            });
+            map.setOnMapClickListener(point -> {
+                selectedLocationId = null;
+                hideLocationPanel();
             });
             displayLocations();
             b.mapContainer.post(() -> {
@@ -159,6 +177,7 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
         int markerCount = 0;
         LatLngBounds.Builder bounds = new LatLngBounds.Builder();
         LatLng first = null;
+        boolean selectedVisible = false;
         if (map != null) {
             map.clear();
             for (ChargingLocation location : filtered) {
@@ -171,6 +190,7 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
                         .title(location.getPlaceName()).snippet(location.getAddress()));
                 if (marker == null) continue;
                 marker.setTag(location.getId());
+                if (Objects.equals(selectedLocationId, location.getId())) selectedVisible = true;
                 bounds.include(point);
                 first = point;
                 markerCount++;
@@ -188,6 +208,16 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
                 camera = map.getCameraPosition();
             }
         }
+        if (selectedVisible) {
+            showSelectedLocation();
+        } else {
+            // Keep the selection while snapshots reload after returning from details.
+            if (map != null && !loading
+                    && !(b.cbFavorites.isChecked() && !favoritesReady && !favoritesFailed)) {
+                selectedLocationId = null;
+            }
+            hideLocationPanel();
+        }
         b.tvStatus.setText(loadFailed ? R.string.finder_load_failed
                 : favoritesFailed && b.cbFavorites.isChecked() ? R.string.finder_favorites_load_failed
                 : R.string.finder_empty);
@@ -196,6 +226,40 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
                 ? View.VISIBLE : View.GONE);
         filterState = currentFilters();
         getParentFragmentManager().setFragmentResult(FinderFilters.RESULT, filterState);
+    }
+
+    private void showSelectedLocation() {
+        for (ChargingLocation location : allLocations) {
+            if (!Objects.equals(selectedLocationId, location.getId())) continue;
+            FragmentMapBinding b = getBinding();
+            b.locationPanel.setVisibility(View.VISIBLE);
+            b.tvLocationName.setText(location.getPlaceName());
+            b.tvLocationAddress.setText(location.getAddress());
+            b.locationPhoto.ivPhoto.setContentDescription(
+                    getString(R.string.finder_photo_description, location.getPlaceName()));
+            if (!Objects.equals(loadedPhotoLocationId, location.getId())
+                    || !Objects.equals(loadedPhotoUrl, location.getPhotoUrl())) {
+                PhotoLoader.load(b.locationPhoto.ivPhoto, location.getPhotoUrl());
+                loadedPhotoLocationId = location.getId();
+                loadedPhotoUrl = location.getPhotoUrl();
+            }
+            return;
+        }
+        hideLocationPanel();
+    }
+
+    private void hideLocationPanel() {
+        getBinding().locationPanel.setVisibility(View.GONE);
+        PhotoLoader.load(getBinding().locationPhoto.ivPhoto, null);
+        loadedPhotoLocationId = null;
+        loadedPhotoUrl = null;
+    }
+
+    private void openSelectedLocation() {
+        if (requireLogin() == null || selectedLocationId == null) return;
+        Bundle arguments = new Bundle();
+        arguments.putString("locationId", selectedLocationId);
+        navController.navigate(R.id.action_mapFragment_to_locationDetailFragment, arguments);
     }
 
     @NonNull
@@ -212,6 +276,7 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
         if (filterState != null) outState.putAll(filterState);
         if (map != null) camera = map.getCameraPosition();
         outState.putParcelable(STATE_CAMERA, camera);
+        outState.putString(STATE_SELECTED, selectedLocationId);
     }
 
     @Override
@@ -226,10 +291,12 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
         }
         if (map != null) {
             camera = map.getCameraPosition();
-            map.setOnInfoWindowClickListener(null);
+            map.setOnMarkerClickListener(null);
+            map.setOnMapClickListener(null);
             map.setOnMapLoadedCallback(null);
             map = null;
         }
+        hideLocationPanel();
         allLocations.clear();
         favoriteIds.clear();
         super.onDestroyView();
