@@ -891,7 +891,7 @@ These boundaries are fixed early so both members can work in parallel:
 - **Sign-in and sign-out hooks:** `AuthRepository` (Alex) calls `FcmTokenRepository` (Akito) to save the token after sign-in and to delete it before `FirebaseAuth.signOut()`.
 - **Feedback trigger:** the Cloud Function (Akito) reads `submittedByUid`, `locationOwnerUid`, `locationName`, and `feedbackType` from feedback documents written by `FeedbackRepository` (Alex). These field names must not change without agreement.
 - **Separate adapters:** the Finder list (`LocationAdapter`, Alex) and the contributor list (`MyLocationsAdapter`, Akito) are separate classes to avoid conflicts.
-- **Test data:** until the add-location screen is ready, Alex enters sample locations in the Firebase console so Finder screens can be developed in parallel.
+- **Test data:** the test contributor account `example@example.com` (password `example1`) owns 20 synthetic Firestore locations near Douglas College’s New Westminster campus. Search for `[TEST] Douglas College` in Finder Mode to find them.
 
 ### 11.5 Collaboration rules
 
