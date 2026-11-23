@@ -128,12 +128,15 @@ Keep `firestore.indexes.json` in sync with this table.
 
 **Submit feedback:** copy `locationOwnerUid` and `locationName` from the location; set `reviewStatus` to `PENDING`. The client does not send the notification; the Cloud Function does.
 
-**Register FCM token:** after sign-in (and on app start when already signed in) and in `onNewToken()`, set `users/{uid}/fcmTokens/{token}` with `updatedAt`. Skip if no user is signed in.
+**Register FCM token:** set `users/{uid}/fcmTokens/{token}` with `updatedAt` (`FcmTokenRepository`). Skip if no user is signed in. Called from two places only:
+- `MainActivity`: a `FirebaseAuth.AuthStateListener` (added in `onStart()`, removed in `onStop()`) calls `registerCurrentToken()` whenever a user is signed in. This covers app start, sign-in, and registration. Do not also call it from `AuthRepository`, `LoginFragment`, or `RegisterFragment`.
+- `FreeChargeMessagingService.onNewToken()`: calls `saveToken(token)`.
 
-**Sign out**
-1. Delete `users/{uid}/fcmTokens/{token}` for this device (must run while still authenticated).
-2. Call `FirebaseAuth.signOut()`.
-3. If step 1 fails (for example offline), still sign out; the client-side owner check in `FreeChargeMessagingService` prevents the next user from seeing the previous user's notifications.
+**Sign out:** `AuthRepository.signOut(Context, Runnable onComplete)`
+1. Delete `users/{uid}/fcmTokens/{token}` for this device with `FcmTokenRepository.removeCurrentToken()` (must run while still authenticated; finishes within about 3 seconds, including offline).
+2. Cancel shown notifications (`NotificationHelper.cancelAll()`).
+3. Call `FirebaseAuth.signOut()`, even if step 1 failed. The client-side owner check in `FreeChargeMessagingService` prevents the next user from seeing the previous user's notifications.
+4. Run `onComplete`. Callers navigate only inside `onComplete`; navigating earlier sends a still-signed-in user to `WelcomeFragment`.
 
 **Stale favourites:** when building the favourites list, hide favourites whose location is missing. Delete the stale favourite document only if the `locations` snapshot came from the server (`!snapshot.getMetadata().isFromCache()`); never delete based on a cache-only snapshot.
 
@@ -167,8 +170,8 @@ Only one notification exists: **feedback submitted**, sent to the location owner
     - `onMessageReceived()`: show the notification only if `locationOwnerUid` equals the current user's UID; otherwise ignore it.
     - `onNewToken()`: save the token as described in **Register FCM token**.
 - Notification channel: `feedback` (one channel only). Text is built from `locationName` and `feedbackType` using string resources.
-- Tapping the notification opens `FeedbackManagementFragment` in Contributor Mode. If the user is not signed in, go to login first.
-- Request `POST_NOTIFICATIONS` at runtime on Android 13+.
+- Tapping the notification starts `MainActivity` with the extra `open_feedback_management` (`onCreate()` or `onNewIntent()`). `MainActivity` clears the back stack and opens `modeSelectionFragment` → `contributorDashboardFragment` → `feedbackManagementFragment`. If the user is not signed in, it opens `welcomeFragment` → `loginFragment` instead.
+- Request `POST_NOTIFICATIONS` at runtime on Android 13+. `MainActivity` asks once per activity instance, from the `AuthStateListener`, when a user is signed in.
 
 ## Project structure
 
@@ -216,7 +219,7 @@ Extend existing files (`MainActivity.java`, `BaseFragment.java`, `nav_graph.xml`
 
 When a change touches a shared file, keep the diff minimal and limited to the task.
 
-Cross-owner touch points for notifications: `AuthRepository` (Alex) calls `FcmTokenRepository` (Akito) on sign-in and before sign-out. `FeedbackRepository` (Alex) is unchanged; its feedback documents are the Cloud Function's trigger, so their field names must not change without telling Akito.
+Cross-owner touch points for notifications: `AuthRepository.signOut()` (Alex) calls `FcmTokenRepository` (Akito) before sign-out, and `ModeSelectionFragment` (Alex) navigates in its callback. Token registration on sign-in is in `MainActivity` (shared), not in `AuthRepository`. `FeedbackRepository` (Alex) is unchanged; its feedback documents are the Cloud Function's trigger, so their field names must not change without telling Akito.
 
 ## Git workflow
 
