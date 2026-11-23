@@ -40,8 +40,18 @@ public class ModeSelectionFragment extends BaseFragment<FragmentModeSelectionBin
     }
 
     private void signOut() {
-        authRepository.signOut();
-        navController.navigate(R.id.action_global_welcomeFragment);
+        // Blocks taps while the FCM token is being removed (up to ~3 s).
+        showLoading();
+
+        // Navigate only after sign-out has finished; otherwise WelcomeFragment still
+        // sees a signed-in user and sends them back here.
+        authRepository.signOut(requireContext(), () -> {
+            if (!isAdded() || getView() == null) {
+                return; // onDestroyView() has already closed the loading dialog
+            }
+            hideLoading();
+            navController.navigate(R.id.action_global_welcomeFragment);
+        });
     }
 
     private void openContributorMode() {

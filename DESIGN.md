@@ -157,12 +157,12 @@ FreeCharge sends one kind of notification: **feedback submitted**. It goes only 
 
 FCM topics cannot target a single user, so each device registers its FCM token under the signed-in user:
 
-1. After sign-in, and whenever FCM issues a new token (`onNewToken()`), the app saves the token to `users/{uid}/fcmTokens/{token}`.
-2. Before signing out, the app deletes its token document so the next user of the device does not receive the previous user's notifications.
+1. `MainActivity` listens for authentication changes with a `FirebaseAuth.AuthStateListener`. Whenever a user is signed in (app start, sign-in, or registration), it saves the device token to `users/{uid}/fcmTokens/{token}` and, on Android 13 and later, asks for the notification permission. `FreeChargeMessagingService` also saves the token whenever FCM issues a new one (`onNewToken()`).
+2. Before signing out, `AuthRepository` deletes the device's token document and clears shown notifications, so the next user of the device does not receive the previous user's notifications. The delete waits at most about 3 seconds, so signing out offline is not blocked. The screen moves to the welcome screen only after sign-out has finished.
 3. When a document is created in `locations/{locationId}/feedback`, a Cloud Function reads `locationOwnerUid` from the new feedback (already denormalized, so no extra read of the location is needed), loads that user's tokens, and sends a data message to each device. Feedback that the owner submits on their own location is skipped.
 4. Tokens that FCM reports as no longer valid are deleted by the Cloud Function.
 5. On the device, `FreeChargeMessagingService` displays the notification only if `locationOwnerUid` matches the current user. This is a safety net in case a token was not deleted at sign-out (for example, when signing out offline).
-6. Tapping the notification opens the feedback management screen in Contributor Mode.
+6. Tapping the notification opens the feedback management screen in Contributor Mode. `MainActivity` rebuilds the back stack as mode selection → contributor dashboard → feedback management, so Back returns to the dashboard. If no user is signed in, the login screen opens instead.
 
 On Android 13 and later, the app requests the `POST_NOTIFICATIONS` runtime permission.
 
@@ -199,7 +199,7 @@ If the dataset grows, server-side search (Firestore full-text search or an exter
 
 ### 5.1 Activities
 
-- **MainActivity:** Hosts the navigation graph, toolbar, and fragments for the authenticated user.
+- **MainActivity:** Hosts the navigation graph, toolbar, and fragments for the authenticated user. It also registers the device's FCM token when a user is signed in, requests the notification permission, and opens the feedback management screen when a feedback notification is tapped.
 
 ### 5.2 Shared fragments
 
@@ -243,6 +243,7 @@ The project is intended not only to implement features but also to practise and 
 - **Activity Result API:** an `ActivityResultLauncher` will open the Android photo picker and return the selected image `Uri`.
 - **Google Maps callbacks:** `OnMapReadyCallback`, marker-click listeners, and map-click listeners will demonstrate event-driven code.
 - **Firebase Task listeners:** success, failure, and completion listeners will handle authentication, Firestore, and Storage operations.
+- **Auth state listener:** `MainActivity` adds a `FirebaseAuth.AuthStateListener` in `onStart()` and removes it in `onStop()`, so the token is saved at app start and after every sign-in or registration without changing the login and registration screens.
 - **Firestore snapshot listeners:** real-time listeners will update the map, lists, and favourites, and `SnapshotMetadata.isFromCache()` will show offline state.
 - **RecyclerView pattern:** adapters, view holders, and item listeners will connect location data to list screens.
 - **FCM service:** a `FirebaseMessagingService` subclass will demonstrate receiving data, checking the recipient, creating an Android notification, and saving refreshed tokens in `onNewToken()`.
@@ -427,8 +428,8 @@ A user who signs in on two devices has two token documents, so both devices rece
 | Review feedback | Update `reviewStatus` (location owner only). |
 | Add favourite | Set `users/{uid}/favorites/{locationId}` with `addedAt`. |
 | Remove favourite | Delete `users/{uid}/favorites/{locationId}`. |
-| Register token | After sign-in and in `onNewToken()`: set `users/{uid}/fcmTokens/{token}` with `updatedAt`. |
-| Sign out | Delete `users/{uid}/fcmTokens/{token}` for this device → `FirebaseAuth.signOut()`. If the delete fails, sign out anyway; the recipient check in `FreeChargeMessagingService` hides other users' notifications. |
+| Register token | `MainActivity`'s `AuthStateListener` (app start, sign-in, registration) and `onNewToken()`: set `users/{uid}/fcmTokens/{token}` with `updatedAt`. |
+| Sign out | `AuthRepository.signOut()`: delete `users/{uid}/fcmTokens/{token}` for this device (waits at most about 3 seconds) → clear shown notifications → `FirebaseAuth.signOut()` → callback, in which the screen navigates. If the delete fails, sign out anyway; the recipient check in `FreeChargeMessagingService` hides other users' notifications. |
 | Invalid token cleanup | The Cloud Function deletes token documents that FCM reports as unregistered or invalid. |
 
 **Cleanup of deleted locations in favourites.** When a location is deleted, the owner cannot delete other users' favourites because each user's favourites are private. Instead, each user's app cleans up its own stale favourites:
@@ -834,50 +835,41 @@ Work is divided **by feature**. Each member owns a feature end to end, from the 
 
 ### 11.3 Alex Kim — Authentication, mode selection, Finder, favourites, and feedback
 
-Status checked against the current working tree on 2026-11-19. Stages 1–5 are implemented in source: live Finder reads, persisted favourites, the Finder map, photos, and live feedback integration. **Implemented** means present in source, not verified at runtime. `firestore.rules` and `firestore.indexes.json` are present; deployed rules, indexes, and data were not inspected or changed. Android Studio and Firebase testing remain outstanding. These local files are not automatically published by an Android build or Git push.
+Status checked against the current working tree on 2026-11-14. Finder list and details currently use `SampleLocations`; favourite selections are temporary, and sample feedback does not write to Firestore. **Implemented** means present in source, not verified at runtime. Firestore rules and indexes files are absent from this repository; deployed backend configuration was not inspected. Android Studio and Firebase testing remain outstanding.
 
 #### Firebase Authentication and mode selection
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
 | `ui/auth/WelcomeFragment.java` | Provide navigation to registration and login. | Implemented: login/register navigation and automatic navigation for signed-in users. |
-| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. | Implemented in code: Finder and Contributor navigation and sign-out; Finder opens the live Firestore list with access to the map. Notification token lifecycle integration remains pending with Akito. |
+| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. | Implemented in code: Finder and Contributor navigation and sign-out; Finder opens the sample-data list. |
 | `ui/auth/LoginFragment.java` and `fragment_login.xml` | Sign users in with Firebase email/password authentication. | Implemented: email/password validation, Firebase sign-in, loading/error feedback, and navigation. |
 | `ui/auth/RegisterFragment.java` and `fragment_register.xml` | Create Firebase accounts and validate registration input. | Implemented: email, password length, and confirmation validation; Firebase registration and navigation. |
-| `data/firebase/AuthRepository.java` | Wrap sign-in, registration, sign-out, current-user, and UID operations. | Implemented: registration, sign-in, sign-out, current-user, and UID wrappers. Calls to Akito's `FcmTokenRepository` after authentication and before sign-out remain pending; that repository is absent in this working tree. |
+| `data/firebase/AuthRepository.java` | Wrap sign-in, registration, sign-out, current-user, and UID operations. Sign-out first removes this device's FCM token and then calls back. | Implemented: registration, sign-in, sign-out, current-user, and UID wrappers. |
 
 #### Finder screens, search, and favourites
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
-| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. | Implemented in code: live Firestore markers, search and combined filters, persisted-favourites filtering, map/list switching with shared filter state, camera and selection restoration, marker photo panel, details navigation, loading/error/empty states, and listener/photo cleanup. Runtime verification remains. |
-| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Implemented in code: live Firestore RecyclerView, search and combined filters, persisted favourite stars, loading/error/empty states, details navigation, map/list switching with shared filters, and listener cleanup. Runtime verification remains. |
+| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. | Not started: fragment and layout are absent. |
+| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Partial: sample-data RecyclerView, ArrayList-backed adapter, search, combined filters, favourite stars, loading/empty states, and details navigation are implemented. Live Firestore reads, persisted favourites, and map/list switching remain. |
 | `util/LocationFilter.java` | Client-side text search and seat, availability, and favourites filters (section 4.6). | Implemented: case-insensitive contains search across name, address, and neighbourhood using Locale.ROOT; combined seat, availability, and favourites filters; null optional fields and blank queries supported. Runtime verification remains. |
-| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Implemented in code: location document read, loading/error/missing states, persisted favourite toggle, photo with unavailable placeholder, photo/listener cleanup, and Working/Not Working/Report navigation with locationId and feedback-type preselection. Runtime verification remains. |
-| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.8). | Implemented in code: per-user add/remove, server-timestamp addedAt, metadata-aware snapshot listener, and stale-favourite cleanup. Missing locations are hidden; cleanup requires server-backed locations and favourites snapshots with no pending writes. Cross-device and offline verification remain. |
+| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Partial: sample details and layout, missing-location message, temporary favourite toggle synchronized with the list, and Working/Not Working/Report navigation with locationId and feedback-type selection are implemented. Live reads, persisted favourites, and photo integration remain. |
+| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.8). | Not started: repository and stale-favourite cleanup are absent. |
 
 #### Feedback (submission and management)
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
-| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. | Implemented in code: all four types, optional comments, locationId validation, live Firebase submission, loading/error feedback, and feedback-type preselection from details. Removed the sample-only success path and navigation flag. Successful submissions still require confirmation on a running app against Firebase. |
-| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. | Implemented in code: pending list, resolve/dismiss actions, error handling, and listener cleanup; rules and index definitions are present locally; Firebase activation and runtime verification remain. |
-| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. | Implemented in code: parent-location read, denormalized owner/name, PENDING, server timestamp, pending collection-group query, and status-only updates; rules and index definitions are present locally; Firebase activation and runtime verification remain. |
+| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. | Implemented in code: all four types, optional comments, locationId validation, Firebase submission path, and feedback-type preselection from details. Sample-mode submissions show a local confirmation without a Firestore write; live Finder integration and runtime verification remain. |
+| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. | Implemented in code: pending list, resolve/dismiss actions, error handling, and listener cleanup; backend rules/index and runtime verification remain. |
+| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. | Implemented in code: parent-location read, denormalized owner/name, PENDING, server timestamp, pending collection-group query, and status-only updates; backend rules/index and runtime verification remain. |
 
-Location-read dependency: `data/firebase/LocationRepository.java` provides `observeAllLocations()`, `getLocation(locationId)`, and `observeMyLocations(ownerUid)`, including cache/server metadata changes for the all-locations listener. Finder map/list use `observeAllLocations()`; Finder details uses `getLocation(locationId)`. Photo display uses Akito's existing `PhotoLoader` without modifying it. Location writes, photo storage, and notification implementation remain with Akito.
-
-#### Stage 5 feedback handoff to Akito
-
-- Live path: Finder list/map → location details → Working / Not Working / Report a Problem → Submit → `locations/{locationId}/feedback/{feedbackId}`. Success is shown only after the Firebase write succeeds.
-- The existing `FeedbackRepository` contract is unchanged: `submittedByUid`, `locationOwnerUid`, `locationName`, `feedbackType`, optional `comment`, `reviewStatus = PENDING`, and server `submittedAt`. There is no `locationId` field in the document; it comes from the parent path.
-- `firestore.indexes.json` defines the pending-feedback collection-group index and the existing contributor locations index, matching section 6 and AGENTS.md. These must be created in Firebase by a developer; no backend deployment was performed.
-- Developer acceptance test: sign in as a Finder different from the location owner, submit each feedback type on an existing location, and confirm the document and fields in Firestore. Sign in as the owner and verify pending review plus resolve/dismiss. Verify a different user cannot update review status and that missing/deleted locations or rejected writes do not show a success message.
-- Akito can integrate his Cloud Function against these documents now. Notification delivery is not claimed complete: FCM token registration/removal, service, Cloud Function, and delivery tests remain with Akito, with Alex coordinating AuthRepository hooks.
+Location-read dependency: `data/firebase/LocationRepository.java` now provides `observeAllLocations()`, `getLocation(locationId)`, and `observeMyLocations(ownerUid)`, including cache/server metadata changes for the all-locations listener. Finder list and details are not yet connected to these methods. Location writes remain with Akito.
 
 #### Alex testing and documentation
 
-- Outstanding runtime tests: authentication, mode switching, Finder map/list consistency and filter state, search, rotation/back navigation, photo URLs (valid/missing/broken), offline behaviour, favourites across two devices and accounts, server-only stale-favourite cleanup, feedback submission, and feedback review permissions.
-- Source validation: XML parsing, resource/binding/navigation-reference checks, index JSON inspection, and `git diff --check`. No Gradle build, emulator run, or Firebase deployment was performed by the agent.
+- Test authentication, mode switching, Finder map and list consistency, search and filters, offline behaviour, favourites across two devices, stale-favourite cleanup, feedback submission, and feedback review permissions.
 - Explain Firebase Authentication, UID relationships, Firestore snapshot listeners and offline persistence, denormalization, collection-group queries, Maps callbacks, and Security Rules in the report and presentation.
 
 
@@ -888,10 +880,10 @@ These boundaries are fixed early so both members can work in parallel:
 - **Firestore field names and paths:** as defined in section 6.
 - **`LocationRepository` API:** method names for observing all locations, getting one location, and the contributor's own locations (owned by Akito, consumed by Alex).
 - **Navigation argument:** screens that show a location receive `locationId` (a String). Feedback notifications open `FeedbackManagementFragment`; the payload also carries `locationId` under the same name.
-- **Sign-in and sign-out hooks:** `AuthRepository` (Alex) calls `FcmTokenRepository` (Akito) to save the token after sign-in and to delete it before `FirebaseAuth.signOut()`.
+- **Sign-in and sign-out hooks:** token registration on sign-in is handled in `MainActivity` (shared), so the login and registration screens do not change. `AuthRepository.signOut(Context, Runnable)` (Alex) calls `FcmTokenRepository` (Akito) to delete the token before `FirebaseAuth.signOut()`, and `ModeSelectionFragment` (Alex) navigates in the callback.
 - **Feedback trigger:** the Cloud Function (Akito) reads `submittedByUid`, `locationOwnerUid`, `locationName`, and `feedbackType` from feedback documents written by `FeedbackRepository` (Alex). These field names must not change without agreement.
 - **Separate adapters:** the Finder list (`LocationAdapter`, Alex) and the contributor list (`MyLocationsAdapter`, Akito) are separate classes to avoid conflicts.
-- **Test data:** the test contributor account `example@example.com` (password `example1`) owns 20 synthetic Firestore locations near Douglas College’s New Westminster campus. Search for `[TEST] Douglas College` in Finder Mode to find them.
+- **Test data:** until the add-location screen is ready, Alex enters sample locations in the Firebase console so Finder screens can be developed in parallel.
 
 ### 11.5 Collaboration rules
 
