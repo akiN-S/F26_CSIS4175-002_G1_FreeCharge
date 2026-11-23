@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FreeCharge app colors (Material 3 color roles)
+     Based on the icon colors: navy #152B57 and yellow #E0A800 -->
+<resources>
+    <!-- Light theme -->
+    <color name="fc_light_primary">#152B57</color>
+    <color name="fc_light_onPrimary">#FFFFFF</color>
+    <color name="fc_light_primaryContainer">#DCE2F5</color>
+    <color name="fc_light_onPrimaryContainer">#152B57</color>
+    <color name="fc_light_secondary">#7A5900</color>
+    <color name="fc_light_onSecondary">#FFFFFF</color>
+    <color name="fc_light_secondaryContainer">#FFDF99</color>
+    <color name="fc_light_onSecondaryContainer">#261A00</color>
+    <color name="fc_light_tertiary">#4A5C7A</color>
+    <color name="fc_light_onTertiary">#FFFFFF</color>
+    <color name="fc_light_background">#F8F9FC</color>
+    <color name="fc_light_onBackground">#1A1C21</color>
+    <color name="fc_light_surface">#F8F9FC</color>
+    <color name="fc_light_onSurface">#1A1C21</color>
+    <color name="fc_light_surfaceVariant">#E1E2EC</color>
+    <color name="fc_light_onSurfaceVariant">#44474F</color>
+    <color name="fc_light_outline">#757780</color>
+    <color name="fc_light_outlineVariant">#C5C6D0</color>
+
+    <!-- Dark theme -->
+    <color name="fc_dark_primary">#B6C6EE</color>
+    <color name="fc_dark_onPrimary">#152B57</color>
+    <color name="fc_dark_primaryContainer">#2C3A5A</color>
+    <color name="fc_dark_onPrimaryContainer">#DCE2F5</color>
+    <color name="fc_dark_secondary">#FFC93C</color>
+    <color name="fc_dark_onSecondary">#3F2E00</color>
+    <color name="fc_dark_secondaryContainer">#5C4300</color>
+    <color name="fc_dark_onSecondaryContainer">#FFDF99</color>
+    <color name="fc_dark_tertiary">#B3C5E6</color>
+    <color name="fc_dark_onTertiary">#1C2E48</color>
+    <color name="fc_dark_background">#11131A</color>
+    <color name="fc_dark_onBackground">#E2E2E9</color>
+    <color name="fc_dark_surface">#11131A</color>
+    <color name="fc_dark_onSurface">#E2E2E9</color>
+    <color name="fc_dark_surfaceVariant">#44474F</color>
+    <color name="fc_dark_onSurfaceVariant">#C5C6D0</color>
+    <color name="fc_dark_outline">#8F909A</color>
+    <color name="fc_dark_outlineVariant">#44474F</color>
+</resources>

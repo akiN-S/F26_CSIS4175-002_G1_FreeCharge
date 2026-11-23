@@ -3,6 +3,46 @@
     <style name="Base.Theme.F26_CSIS4175002_G1_FreeCharge" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/fc_light_primary</item>
+        <item name="colorOnPrimary">@color/fc_light_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/fc_light_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/fc_light_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/fc_light_secondary</item>
+        <item name="colorOnSecondary">@color/fc_light_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/fc_light_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/fc_light_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/fc_light_tertiary</item>
+        <item name="colorOnTertiary">@color/fc_light_onTertiary</item>
+        <item name="android:colorBackground">@color/fc_light_background</item>
+        <item name="colorOnBackground">@color/fc_light_onBackground</item>
+        <item name="colorSurface">@color/fc_light_surface</item>
+        <item name="colorOnSurface">@color/fc_light_onSurface</item>
+        <item name="colorSurfaceVariant">@color/fc_light_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/fc_light_onSurfaceVariant</item>
+        <item name="colorOutline">@color/fc_light_outline</item>
+        <item name="colorOutlineVariant">@color/fc_light_outlineVariant</item>
+        <!--  Navy toolbar with white text  -->
+        <item name="toolbarStyle">@style/Widget.FreeCharge.Toolbar</item>
+    </style>
+
+    <style name="Widget.FreeCharge.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">?attr/colorPrimary</item>
+        <item name="titleTextColor">?attr/colorOnPrimary</item>
+        <item name="subtitleTextColor">?attr/colorOnPrimary</item>
+        <item name="navigationIconTint">?attr/colorOnPrimary</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.FreeCharge.Toolbar</item>
+    </style>
+    <!--  Make menu icons on the toolbar white as well  -->
+    <style name="ThemeOverlay.FreeCharge.Toolbar" parent="">
+        <item name="colorOnSurface">@color/fc_light_onPrimary</item>
+        <item name="colorOnSurfaceVariant">@color/fc_light_onPrimary</item>
+    </style>
+    <!--  For the dark theme (referenced from values-night): dark background with light text  -->
+    <style name="Widget.FreeCharge.Toolbar.Night" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/fc_dark_primaryContainer</item>
+        <item name="titleTextColor">@color/fc_dark_onPrimaryContainer</item>
+        <item name="subtitleTextColor">@color/fc_dark_onPrimaryContainer</item>
+        <item name="navigationIconTint">@color/fc_dark_onPrimaryContainer</item>
     </style>
 
     <style name="Theme.F26_CSIS4175002_G1_FreeCharge" parent="Base.Theme.F26_CSIS4175002_G1_FreeCharge" />
