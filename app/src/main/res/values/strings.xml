@@ -155,4 +155,16 @@
     <string name="photo_error_unreadable">Could not read the selected image.</string>
     <string name="photo_upload_failed">Could not upload the photo. Check your connection and try again.</string>
     <string name="photo_picker_unavailable">No app is available to choose a photo.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_feedback_name">Feedback on your locations</string>
+    <string name="notification_channel_feedback_description">Alerts when a Finder submits feedback on a location you added.</string>
+    <string name="notification_feedback_title">New feedback</string>
+    <string name="notification_feedback_text">%1$s: %2$s</string>
+    <string name="notification_feedback_unknown_location">Your location</string>
+    <string name="notification_feedback_type_working">Working</string>
+    <string name="notification_feedback_type_not_working">Not working</string>
+    <string name="notification_feedback_type_outlet_removed">Outlet removed</string>
+    <string name="notification_feedback_type_wrong_information">Wrong information</string>
+    <string name="notification_feedback_type_unknown">New report</string>
 </resources>
