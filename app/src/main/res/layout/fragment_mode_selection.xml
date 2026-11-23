@@ -29,16 +29,6 @@
         android:layout_marginTop="@dimen/auth_content_spacing"
         android:text="@string/action_finder_mode" />
 
-
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnMapTest"
-        style="?attr/materialButtonOutlinedStyle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/auth_button_spacing"
-        android:text="@string/map_test_title" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSignOut"
         style="?attr/materialButtonOutlinedStyle"
