@@ -3,5 +3,24 @@
     <style name="Base.Theme.F26_CSIS4175002_G1_FreeCharge" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/fc_dark_primary</item>
+        <item name="colorOnPrimary">@color/fc_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/fc_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/fc_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/fc_dark_secondary</item>
+        <item name="colorOnSecondary">@color/fc_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/fc_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/fc_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/fc_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/fc_dark_onTertiary</item>
+        <item name="android:colorBackground">@color/fc_dark_background</item>
+        <item name="colorOnBackground">@color/fc_dark_onBackground</item>
+        <item name="colorSurface">@color/fc_dark_surface</item>
+        <item name="colorOnSurface">@color/fc_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/fc_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/fc_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/fc_dark_outline</item>
+        <item name="colorOutlineVariant">@color/fc_dark_outlineVariant</item>
+        <item name="toolbarStyle">@style/Widget.FreeCharge.Toolbar.Night</item>
     </style>
 </resources>
