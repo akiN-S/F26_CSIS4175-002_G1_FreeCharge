@@ -49,6 +49,14 @@
     <string name="contributor_map_picker_confirm">Use This Location</string>
     <string name="contributor_error_location_required">Choose the location on the map.</string>
     <string name="contributor_map_location_permission_denied">Location permission is off. Showing the default area.</string>
+    <string name="contributor_pending_count_failed">Failed to load pending feedback.</string>
+    <string name="contributor_location_detail_title">Location detail</string>
+    <string name="contributor_location_load_failed">Failed to load the location.</string>
+    <string name="contributor_location_not_found">This location is not available.</string>
+    <string name="contributor_edit_location">Edit location</string>
+    <string name="contributor_view_feedback">View feedback</string>
+    <string name="contributor_delete_location">Delete location</string>
+
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
     <string name="action_login">Log in</string>

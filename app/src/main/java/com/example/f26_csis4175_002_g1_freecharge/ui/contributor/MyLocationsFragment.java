@@ -31,6 +31,7 @@ import java.util.Map;
  *
  * - Locations: createdByUid == uid, newest first (LocationRepository.observeMyLocations).
  * - "N pending reports": FeedbackRepository.observePendingFeedback grouped by parent location ID.
+ * - Row tap opens ContributorLocationDetailFragment with locationId.
  * - Edit opens AddEditLocationFragment with locationId; Delete asks for confirmation first.
  *
  * Both listeners are removed in onDestroyView() (DESIGN.md 6.10 listener hygiene).
@@ -107,7 +108,7 @@ public class MyLocationsFragment extends BaseFragment<FragmentMyLocationsBinding
                 locations.add(location);
             }
         }
-        adapter.submitList(locations);
+        adapter.setLocations(locations);
         showEmptyState(locations.isEmpty());
     }
 
@@ -135,6 +136,13 @@ public class MyLocationsFragment extends BaseFragment<FragmentMyLocationsBinding
     /*
      * Row actions
      */
+    @Override
+    public void onItemClick(@NonNull ChargingLocation location) {
+        Bundle args = new Bundle();
+        args.putString(ARG_LOCATION_ID, location.getId());
+        navController.navigate(R.id.contributorLocationDetailFragment, args);
+    }
+
     @Override
     public void onEditClick(@NonNull ChargingLocation location) {
         Bundle args = new Bundle();

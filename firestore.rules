@@ -11,6 +11,11 @@ service cloud.firestore {
            == request.auth.uid;
     }
 
+    // Optional text field: may be absent, null, or a string.
+    function optionalString(data, field) {
+      return !(field in data) || data[field] == null || data[field] is string;
+    }
+
     function validLocation(data) {
       return data.keys().hasAll([
           'createdByUid', 'placeName', 'address', 'latitude', 'longitude',
@@ -26,10 +31,10 @@ service cloud.firestore {
         && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
         && data.hasSeat is bool && data.isAvailable is bool
         && data.createdAt is timestamp && data.updatedAt is timestamp
-        && (!('neighbourhood' in data) || data.neighbourhood is string)
-        && (!('description' in data) || data.description is string)
-        && (!('photoUrl' in data) || data.photoUrl is string)
-        && (!('photoPath' in data) || data.photoPath is string);
+        && optionalString(data, 'neighbourhood')
+        && optionalString(data, 'description')
+        && optionalString(data, 'photoUrl')
+        && optionalString(data, 'photoPath');
     }
 
     match /locations/{locationId} {
@@ -64,7 +69,7 @@ service cloud.firestore {
             'WORKING', 'NOT_WORKING', 'OUTLET_REMOVED', 'WRONG_INFORMATION']
           && request.resource.data.reviewStatus == 'PENDING'
           && request.resource.data.submittedAt == request.time
-          && (!('comment' in request.resource.data) || request.resource.data.comment is string);
+          && optionalString(request.resource.data, 'comment');
         allow update: if ownsLocation(locationId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewStatus'])
           && request.resource.data.reviewStatus in ['PENDING', 'RESOLVED', 'DISMISSED'];
