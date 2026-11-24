@@ -157,6 +157,8 @@
     <string name="finder_close_location">Close</string>
     <string name="finder_walking_directions">Walking directions</string>
     <string name="finder_walking_directions_failed">Could not open walking directions.</string>
+    <string name="finder_default_photo">Default photo</string>
+    <string name="finder_default_photo_description">Default photo of a generic wall outlet</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>

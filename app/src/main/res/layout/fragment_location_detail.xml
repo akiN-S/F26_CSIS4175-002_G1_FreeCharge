@@ -12,27 +12,52 @@
             android:visibility="gone" />
         <LinearLayout android:id="@+id/detailContent" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-            <include android:id="@+id/locationPhoto" layout="@layout/finder_photo"
-                android:layout_width="match_parent" android:layout_height="@dimen/photo_preview_height" />
+            <FrameLayout android:layout_width="match_parent"
+                android:layout_height="@dimen/photo_preview_height">
+                <include android:id="@+id/locationPhoto" layout="@layout/finder_photo"
+                    android:layout_width="match_parent" android:layout_height="match_parent" />
+                <TextView android:id="@+id/defaultPhotoLabel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_gravity="bottom|start"
+                    android:layout_margin="@dimen/space_s" android:padding="@dimen/space_xs"
+                    android:background="?attr/colorSurface" android:textColor="?attr/colorOnSurface"
+                    android:text="@string/finder_default_photo"
+                    android:importantForAccessibility="no" android:visibility="gone" />
+            </FrameLayout>
             <TextView android:id="@+id/tvName" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-            <Button android:id="@+id/btnFavorite" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" />
             <TextView android:id="@+id/tvAddress" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvNeighbourhood" android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <Button android:id="@+id/btnWalkingDirections" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/finder_walking_directions"
-                android:visibility="gone" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <Button android:id="@+id/btnFavorite" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" />
+                <Button android:id="@+id/btnWalkingDirections" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_s" android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/finder_walking_directions" android:visibility="gone" />
+            </LinearLayout>
             <TextView android:id="@+id/tvSeat" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvAvailability" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvDescription" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_m" />
-            <Button android:id="@+id/btnWorking" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/finder_working" />
-            <Button android:id="@+id/btnNotWorking" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/finder_not_working" />
-            <Button android:id="@+id/btnReport" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/finder_report" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:baselineAligned="false">
+                <Button android:id="@+id/btnWorking" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:minHeight="@dimen/min_touch_target" android:paddingHorizontal="@dimen/space_xs"
+                    android:singleLine="false" android:text="@string/finder_working" />
+                <Button android:id="@+id/btnNotWorking" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_xs" android:minHeight="@dimen/min_touch_target"
+                    android:paddingHorizontal="@dimen/space_xs" android:singleLine="false"
+                    android:text="@string/finder_not_working" />
+                <Button android:id="@+id/btnReport" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_xs" android:minHeight="@dimen/min_touch_target"
+                    android:paddingHorizontal="@dimen/space_xs" android:singleLine="false"
+                    android:text="@string/finder_report" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
