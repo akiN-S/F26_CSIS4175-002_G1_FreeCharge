@@ -1,5 +1,8 @@
 package com.example.f26_csis4175_002_g1_freecharge.ui.finder;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -95,6 +98,7 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
                 return;
             }
             displayLocation();
+            bindWalkingDirections(task.getResult());
         });
     }
 
@@ -133,6 +137,42 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         b.btnWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.WORKING));
         b.btnNotWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.NOT_WORKING));
         b.btnReport.setOnClickListener(v -> openFeedback(OutletFeedback.Type.WRONG_INFORMATION));
+    }
+
+    private void bindWalkingDirections(@NonNull DocumentSnapshot snapshot) {
+        Object storedLatitude = snapshot.get(ChargingLocation.FIELD_LATITUDE);
+        Object storedLongitude = snapshot.get(ChargingLocation.FIELD_LONGITUDE);
+        if (!(storedLatitude instanceof Number) || !(storedLongitude instanceof Number)) return;
+
+        double latitude = ((Number) storedLatitude).doubleValue();
+        double longitude = ((Number) storedLongitude).doubleValue();
+        if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return;
+
+        FragmentLocationDetailBinding b = getBinding();
+        b.btnWalkingDirections.setOnClickListener(v -> openWalkingDirections(latitude, longitude));
+        b.btnWalkingDirections.setVisibility(View.VISIBLE);
+    }
+
+    private void openWalkingDirections(double latitude, double longitude) {
+        if (requireLogin() == null) return;
+        Uri directions = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+                .appendQueryParameter("api", "1")
+                .appendQueryParameter("destination", latitude + "," + longitude)
+                .appendQueryParameter("travelmode", "walking")
+                .build();
+        Intent intent = new Intent(Intent.ACTION_VIEW, directions);
+        intent.setPackage("com.google.android.apps.maps");
+        try {
+            startActivity(intent);
+            return;
+        } catch (ActivityNotFoundException ignored) {
+            intent.setPackage(null);
+        }
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException ignored) {
+            showToast(R.string.finder_walking_directions_failed);
+        }
     }
 
     private void updateFavorite() {
