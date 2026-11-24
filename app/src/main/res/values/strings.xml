@@ -56,6 +56,10 @@
     <string name="contributor_edit_location">Edit location</string>
     <string name="contributor_view_feedback">View feedback</string>
     <string name="contributor_delete_location">Delete location</string>
+    <string name="photo_source_title">Add a photo</string>
+    <string name="photo_source_camera">Take a photo</string>
+    <string name="photo_source_gallery">Choose from gallery</string>
+    <string name="camera_unavailable">Camera is not available.</string>
 
     <!-- Auth -->
     <string name="title_welcome">Welcome to FreeCharge</string>
