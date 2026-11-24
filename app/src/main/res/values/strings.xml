@@ -159,6 +159,8 @@
     <string name="finder_photo_description">Photo of %1$s</string>
     <string name="finder_view_details">View details</string>
     <string name="finder_close_location">Close</string>
+    <string name="finder_walking_directions">Walking directions</string>
+    <string name="finder_walking_directions_failed">Could not open walking directions.</string>
     <!-- Photo -->
     <string name="photo_choose">Choose Photo</string>
     <string name="photo_preview_description">Photo of the charging location</string>
