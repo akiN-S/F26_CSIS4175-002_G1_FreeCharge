@@ -5,34 +5,33 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.ItemMyLocationBinding;
 import com.example.f26_csis4175_002_g1_freecharge.model.ChargingLocation;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * RecyclerView adapter for the contributor's own locations (MyLocationsFragment).
  * Kept separate from the Finder's LocationAdapter (DESIGN.md 11.4).
- *
- * ListAdapter + DiffUtil re-binds only the rows that changed in each Firestore snapshot.
  */
 public class MyLocationsAdapter
-        extends ListAdapter<ChargingLocation, MyLocationsAdapter.ViewHolder> {
+        extends RecyclerView.Adapter<MyLocationsAdapter.ViewHolder> {
 
     // Payload for "only the pending-report count changed", so the whole row is not re-bound.
     private static final Object PAYLOAD_PENDING_COUNT = new Object();
 
     /** Row button callbacks. Implemented by MyLocationsFragment. */
     public interface OnLocationActionListener {
+        /** Row tap: opens ContributorLocationDetailFragment. */
+        void onItemClick(@NonNull ChargingLocation location);
+
         void onEditClick(@NonNull ChargingLocation location);
 
         void onDeleteClick(@NonNull ChargingLocation location);
@@ -41,13 +40,31 @@ public class MyLocationsAdapter
     @NonNull
     private final OnLocationActionListener listener;
 
+    @NonNull
+    private List<ChargingLocation> locations = new ArrayList<>();
+
     // locationId -> number of PENDING feedback documents
     @NonNull
     private Map<String, Integer> pendingCounts = Collections.emptyMap();
 
     public MyLocationsAdapter(@NonNull OnLocationActionListener listener) {
-        super(DIFF_CALLBACK);
         this.listener = listener;
+    }
+
+    /** Replaces all rows. Called with each Firestore snapshot. */
+    public void setLocations(@NonNull List<ChargingLocation> newLocations) {
+        locations = new ArrayList<>(newLocations);
+        notifyDataSetChanged(); // the changed rows are unknown, so re-bind every row
+    }
+
+    @Override
+    public int getItemCount() {
+        return locations.size();
+    }
+
+    @NonNull
+    private ChargingLocation getItem(int position) {
+        return locations.get(position);
     }
 
     /** Replaces the pending-report counts and refreshes only that label in each row. */
@@ -111,6 +128,7 @@ public class MyLocationsAdapter
             bindPendingCount(pendingCount);
 
             // Set on every bind so the listeners always receive the current item.
+            binding.getRoot().setOnClickListener(v -> listener.onItemClick(location));
             binding.btnEdit.setOnClickListener(v -> listener.onEditClick(location));
             binding.btnDelete.setOnClickListener(v -> listener.onDeleteClick(location));
         }
@@ -126,25 +144,4 @@ public class MyLocationsAdapter
             }
         }
     }
-
-    /*
-     * DiffUtil
-     */
-    private static final DiffUtil.ItemCallback<ChargingLocation> DIFF_CALLBACK =
-            new DiffUtil.ItemCallback<ChargingLocation>() {
-                @Override
-                public boolean areItemsTheSame(@NonNull ChargingLocation oldItem,
-                                               @NonNull ChargingLocation newItem) {
-                    return Objects.equals(oldItem.getId(), newItem.getId());
-                }
-
-                // Compare only the fields this row displays.
-                @Override
-                public boolean areContentsTheSame(@NonNull ChargingLocation oldItem,
-                                                  @NonNull ChargingLocation newItem) {
-                    return Objects.equals(oldItem.getPlaceName(), newItem.getPlaceName())
-                            && Objects.equals(oldItem.getAddress(), newItem.getAddress())
-                            && oldItem.isAvailable() == newItem.isAvailable();
-                }
-            };
 }

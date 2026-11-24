@@ -74,6 +74,9 @@
         <action
             android:id="@+id/action_contributorDashboardFragment_to_myLocationsFragment"
             app:destination="@id/myLocationsFragment" />
+        <action
+            android:id="@+id/action_contributorDashboardFragment_to_modeSelectionFragment"
+            app:destination="@id/modeSelectionFragment" />
     </fragment>
 
     <fragment
@@ -164,4 +167,8 @@
         android:id="@+id/mapPickerFragment"
         android:name="com.example.f26_csis4175_002_g1_freecharge.ui.map.MapPickerFragment"
         android:label="MapPickerFragment" />
+    <fragment
+        android:id="@+id/contributorLocationDetailFragment"
+        android:name="com.example.f26_csis4175_002_g1_freecharge.ui.contributor.ContributorLocationDetailFragment"
+        android:label="ContributorLocationDetailFragment" />
 </navigation>
