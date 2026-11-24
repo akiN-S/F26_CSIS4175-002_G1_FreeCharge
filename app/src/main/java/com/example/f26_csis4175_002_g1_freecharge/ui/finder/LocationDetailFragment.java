@@ -111,9 +111,7 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
     private void displayLocation() {
         FragmentLocationDetailBinding b = getBinding();
         b.detailContent.setVisibility(View.VISIBLE);
-        b.locationPhoto.ivPhoto.setContentDescription(
-                getString(R.string.finder_photo_description, location.getPlaceName()));
-        PhotoLoader.load(b.locationPhoto.ivPhoto, location.getPhotoUrl());
+        displayPhoto(b);
         b.tvName.setText(location.getPlaceName());
         b.tvAddress.setText(location.getAddress());
         b.tvNeighbourhood.setText(location.getNeighbourhood());
@@ -137,6 +135,22 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         b.btnWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.WORKING));
         b.btnNotWorking.setOnClickListener(v -> openFeedback(OutletFeedback.Type.NOT_WORKING));
         b.btnReport.setOnClickListener(v -> openFeedback(OutletFeedback.Type.WRONG_INFORMATION));
+    }
+
+    private void displayPhoto(@NonNull FragmentLocationDetailBinding b) {
+        String photoUrl = location.getPhotoUrl();
+        boolean useDefault = photoUrl == null || photoUrl.trim().isEmpty();
+        b.defaultPhotoLabel.setVisibility(useDefault ? View.VISIBLE : View.GONE);
+        if (useDefault) {
+            PhotoLoader.load(b.locationPhoto.ivPhoto, null);
+            b.locationPhoto.ivPhoto.setImageResource(R.drawable.default_outlet_photo);
+            b.locationPhoto.ivPhoto.setContentDescription(
+                    getString(R.string.finder_default_photo_description));
+            return;
+        }
+        b.locationPhoto.ivPhoto.setContentDescription(
+                getString(R.string.finder_photo_description, location.getPlaceName()));
+        PhotoLoader.load(b.locationPhoto.ivPhoto, photoUrl);
     }
 
     private void bindWalkingDirections(@NonNull DocumentSnapshot snapshot) {
