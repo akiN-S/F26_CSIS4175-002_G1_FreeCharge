@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.content.FileProvider;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.example.f26_csis4175_002_g1_freecharge.data.firebase.LocationRepository;
@@ -27,7 +28,10 @@ import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoValidator;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.tasks.Task;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.io.File;
 
 /**
  * Adds a new location, or edits an existing one when a locationId argument is passed.
@@ -42,6 +46,9 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     private static final String TAG = "AddEditLocation";
     private static final String DEFAULT_PHOTO_MIME_TYPE = "image/jpeg";
     private static final String IMAGE_MIME_FILTER = "image/*";
+    // Must match the authority in AndroidManifest.xml and the folder in res/xml/file_paths.xml.
+    private static final String FILE_PROVIDER_SUFFIX = ".fileprovider";
+    private static final String CAMERA_DIR = "camera";
 
     // Keys for onSaveInstanceState (rotation / process recreation)
     private static final String STATE_PHOTO_URI = "selectedPhotoUri";
@@ -49,6 +56,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     private static final String STATE_LONGITUDE = "selectedLongitude";
     private static final String STATE_FORM_LOADED = "formLoaded";
     private static final String STATE_SAVED_PHOTO_URL = "savedPhotoUrl";
+    private static final String STATE_CAMERA_URI = "pendingCameraUri";
 
     private final LocationRepository locationRepository = new LocationRepository();
     private final PhotoStorageRepository photoStorageRepository = new PhotoStorageRepository();
@@ -64,6 +72,10 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     /** Photo chosen in the picker. Uploaded only when the user taps Save. */
     @Nullable
     private Uri selectedPhotoUri;
+
+    /** File the camera app writes to. Kept until the camera returns. */
+    @Nullable
+    private Uri pendingCameraUri;
 
     /** Edit mode: photo URL already saved in Firestore, shown when no new photo is chosen. */
     @Nullable
@@ -83,6 +95,10 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     // Fallback for devices without the system photo picker (ACTION_GET_CONTENT).
     private final ActivityResultLauncher<String> getContentLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), this::onPhotoPicked);
+
+    // The camera app saves the full-size image to the Uri passed to launch().
+    private final ActivityResultLauncher<Uri> takePictureLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), this::onPhotoTaken);
 
     @NonNull
     @Override
@@ -112,6 +128,11 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
             }
             formLoaded = savedInstanceState.getBoolean(STATE_FORM_LOADED, false);
             savedPhotoUrl = savedInstanceState.getString(STATE_SAVED_PHOTO_URL);
+            // The process can be killed while the camera app is open.
+            String cameraUri = savedInstanceState.getString(STATE_CAMERA_URI);
+            if (cameraUri != null) {
+                pendingCameraUri = Uri.parse(cameraUri);
+            }
         }
 
         // Receive the position from MapPickerFragment.
@@ -140,7 +161,7 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         showPhotoPreview();
 
         binding.btnPickLocation.setOnClickListener(v -> openMapPicker());
-        binding.btnSelectPhoto.setOnClickListener(v -> openPhotoPicker());
+        binding.btnSelectPhoto.setOnClickListener(v -> choosePhotoSource());
         binding.btnSaveLocation.setOnClickListener(v -> saveLocation());
 
         // EditTexts and switches restore their own values when the view is recreated,
@@ -163,6 +184,9 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
         outState.putBoolean(STATE_FORM_LOADED, formLoaded);
         if (savedPhotoUrl != null) {
             outState.putString(STATE_SAVED_PHOTO_URL, savedPhotoUrl);
+        }
+        if (pendingCameraUri != null) {
+            outState.putString(STATE_CAMERA_URI, pendingCameraUri.toString());
         }
     }
 
@@ -259,6 +283,68 @@ public class AddEditLocationFragment extends BaseFragment<FragmentAddEditLocatio
     private void onLoadFailed() {
         showToast(R.string.contributor_load_location_failed);
         navController.popBackStack();
+    }
+
+    /*
+     * Photo source: camera or gallery
+     */
+    private void choosePhotoSource() {
+        String[] options = {
+                getString(R.string.photo_source_camera),
+                getString(R.string.photo_source_gallery)
+        };
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.photo_source_title)
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        openCamera();
+                    } else {
+                        openPhotoPicker();
+                    }
+                })
+                .show();
+    }
+
+    /*
+     * Camera
+     * No CAMERA permission is needed because the system camera app takes the photo.
+     * (If CAMERA is ever declared in the manifest, it must be requested at runtime.)
+     */
+    private void openCamera() {
+        Uri uri = createCameraPhotoUri();
+        if (uri == null) {
+            showToast(R.string.camera_unavailable);
+            return;
+        }
+        pendingCameraUri = uri;
+        try {
+            takePictureLauncher.launch(uri);
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "No camera app available", e);
+            pendingCameraUri = null;
+            showToast(R.string.camera_unavailable);
+        }
+    }
+
+    /** Creates an empty file in the app cache and returns a content:// Uri for the camera app. */
+    @Nullable
+    private Uri createCameraPhotoUri() {
+        File dir = new File(requireContext().getCacheDir(), CAMERA_DIR);
+        if (!dir.exists() && !dir.mkdirs()) {
+            Log.w(TAG, "Could not create " + dir);
+            return null;
+        }
+        // A new name each time, so the preview does not show a cached old image.
+        File file = new File(dir, "capture_" + System.currentTimeMillis() + ".jpg");
+        return FileProvider.getUriForFile(requireContext(),
+                requireContext().getPackageName() + FILE_PROVIDER_SUFFIX, file);
+    }
+
+    private void onPhotoTaken(boolean success) {
+        Uri uri = pendingCameraUri;
+        pendingCameraUri = null;
+        if (!success || uri == null) return; // The user cancelled the camera
+        onPhotoPicked(uri); // same validation and preview as a picked photo
     }
 
     /*
