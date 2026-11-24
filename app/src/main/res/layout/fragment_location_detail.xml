@@ -20,6 +20,9 @@
                 android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" />
             <TextView android:id="@+id/tvAddress" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvNeighbourhood" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnWalkingDirections" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/finder_walking_directions"
+                android:visibility="gone" />
             <TextView android:id="@+id/tvSeat" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvAvailability" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tvDescription" android:layout_width="match_parent"
