@@ -3,7 +3,7 @@
 **Course:** CSIS 4175-002 – Mobile Application Development II
 **Term:** Fall 2026
 **Team members:** Akito Nakajima (Student ID: 300422052) and Alex Kim (Student ID: 300427965)
-**Document status:** Fifth draft (NoSQL data design, Firestore-only storage, feature-based responsibilities, feedback notifications replace new-location notifications)
+**Document status:** Final implementation design based on dev commit `d1f2d1e`
 
 ---
 
@@ -15,9 +15,9 @@ FreeCharge: Free Electrical Outlet Finder
 
 ### Project description
 
-FreeCharge is an Android application that helps people find publicly accessible electrical outlets for charging personal devices. Charging locations will appear on a live Google Map and in a searchable list. Authenticated users can add and maintain outlet locations, indicate whether a seat is available beside the socket, upload one useful location photo, save favourite locations, and submit availability feedback. When a Finder submits feedback, the contributor who owns that location receives a notification.
+FreeCharge is an Android application that helps people find publicly accessible electrical outlets for charging personal devices. Charging locations appear on a live Google Map and in a searchable list. Authenticated users can add and maintain outlet locations, indicate whether a seat is available beside the socket, upload one useful location photo, save favourite locations, and submit availability feedback. When a Finder submits feedback, the contributor who owns that location receives a notification.
 
-The application will be developed in Android Studio using Java and XML layouts. Firebase Authentication will identify users, Cloud Firestore will store and share all application data between devices, Firebase Storage will store location photos, Firebase Cloud Messaging will deliver notifications, and Google Maps SDK for Android will display outlet markers. Cloud Firestore's built-in offline persistence will cache data on the device, so no separate local database is used. Favourites are stored per user in Firestore, so they are available on any device the user signs in to.
+The application is built in Android Studio using Java and XML layouts. Firebase Authentication identifies users, Cloud Firestore stores and shares application records between devices, Firebase Storage stores location photos, Firebase Cloud Messaging delivers notifications, and Google Maps SDK for Android displays outlet markers. Cloud Firestore's built-in offline persistence caches data on the device, so no separate local database is used. Favourites are stored per user in Firestore, so they are available on any device the user signs in to.
 
 Each authenticated account can switch between two clearly separated modes:
 
@@ -92,7 +92,7 @@ Their purpose for using FreeCharge is to add reliable charging locations, keep l
 
 ---
 
-## 4. Proposed Features and Functionalities
+## 4. Implemented Features and Workflows
 
 ### 4.1 Shared features
 
@@ -111,7 +111,7 @@ Their purpose for using FreeCharge is to add reliable charging locations, keep l
 - Enter the place name, address, and a short description.
 - Indicate whether a seat is available beside the socket.
 - Indicate whether the outlet is currently available.
-- Select one image with the Android photo picker and preview it before saving.
+- Choose one image with the Android photo picker or take a photo with the device camera, then preview it before saving.
 - Replace the existing location photo.
 - View all locations created by the contributor in a RecyclerView.
 - Open the details of an existing listing.
@@ -129,7 +129,8 @@ Their purpose for using FreeCharge is to add reliable charging locations, keep l
 - Search by place name, address, or neighbourhood.
 - Filter by seat availability and outlet availability.
 - Open a location to view its complete information.
-- View the location photo in the map information screen and location-details screen.
+- View the uploaded photo in the map preview and location details. Finder details show a bundled, labeled default wall-outlet photo when no photo URL is saved.
+- Open a walking-route preview in Google Maps using the saved coordinates. A browser can open the same directions URL if Google Maps is unavailable.
 - Mark or unmark a location as a favourite. Favourites are saved to the user's account and appear on every device.
 - Filter the location list to show favourites only.
 - Submit quick feedback that an outlet is working or not working.
@@ -149,7 +150,7 @@ This design avoids creating two collections with overlapping purposes while stil
 
 ### 4.5 Photo and notification design
 
-Each location will support one photo. The Contributor selects an image using the Android photo picker, previews it, and then saves the location. The app first generates the location document ID, uploads the image to `locations/{locationId}/photo1.jpg`, and then writes the Firestore document with the photo's download URL. Replacing a photo overwrites the same Storage path, and deleting a location also deletes its photo.
+Each location supports one optional photo. The contributor chooses an image with the Android photo picker or takes a photo using the Activity Result API. Camera capture writes to a temporary app file exposed through a FileProvider URI. The contributor previews the image before saving. The app first generates the location document ID, uploads the image to `locations/{locationId}/photo1.jpg`, and then writes the Firestore document with the photo's download URL. Replacing a photo overwrites the same Storage path, and deleting a location also deletes its photo.
 
 Any authenticated user can view location photos. Only the authenticated user who created a location can upload, replace, or delete its photo. Storage rules will accept image MIME types only and limit each image to approximately 5 MB.
 
@@ -221,7 +222,7 @@ If the dataset grows, server-side search (Firestore full-text search or an exter
 
 - **MapFragment:** Displays charging-location markers and photo information on Google Maps.
 - **FindLocationsFragment:** Displays searchable and filterable locations in a RecyclerView.
-- **LocationDetailFragment:** Shows the location photo, outlet details, favourite toggle, and Finder actions.
+- **LocationDetailFragment:** Shows outlet details, an uploaded or default photo, the favourite toggle, walking directions, and feedback actions.
 - **SubmitFeedbackFragment:** Allows a Finder to submit outlet feedback or report a problem.
 
 ### 5.5 BaseFragment and learning focus
@@ -252,7 +253,7 @@ For the report and presentation, the team will explain why each shared method or
 
 ---
 
-## 6. Preliminary Database Design (NoSQL)
+## 6. Firestore Database Design
 
 ### 6.1 Design principles
 
@@ -423,7 +424,7 @@ A user who signs in on two devices has two token documents, so both devices rece
 | Add location | Generate document ID → upload photo to `locations/{id}/photo1.jpg` → write location document. If the Firestore write fails, delete the uploaded photo. |
 | Edit location | Update changed fields and `updatedAt`. `createdByUid` is never sent. |
 | Replace photo | Upload to the same path → update `photoUrl` and `updatedAt`. |
-| Delete location | Delete all documents in `feedback` with a `WriteBatch` → delete the location document → delete the Storage photo. |
+| Delete location | Delete the feedback and parent location in a `WriteBatch` → attempt Storage photo cleanup. |
 | Submit feedback | Add a document to `locations/{id}/feedback` with `locationOwnerUid` and `locationName` copied from the location. The Cloud Function then notifies the owner. |
 | Review feedback | Update `reviewStatus` (location owner only). |
 | Add favourite | Set `users/{uid}/favorites/{locationId}` with `addedAt`. |
@@ -438,16 +439,7 @@ A user who signs in on two devices has two token documents, so both devices rece
 2. A favourite whose location does not exist is not displayed.
 3. If the `locations` snapshot came from the server (`isFromCache() == false`), the app deletes that favourite document. Deletion is skipped for cache-only snapshots, because the offline cache may not contain every location.
 
-```java
-for (String favId : favoriteIds) {
-    ChargingLocation loc = locationMap.get(favId);
-    if (loc != null) {
-        result.add(loc);
-    } else if (!locationsSnapshotFromCache) {
-        favoriteRepository.remove(favId);  // the user's own data, allowed by the rules
-    }
-}
-```
+Cleanup starts only when both snapshots are server-backed and have no pending writes. The list can hide a stale favourite before the app deletes its Firestore reference.
 
 ### 6.9 Security Rules summary
 
@@ -462,7 +454,9 @@ for (String favId : favoriteIds) {
 
 The Cloud Function uses the Admin SDK, which is not subject to Security Rules, so it can read any user's tokens without opening them to other clients.
 
-**Storage (`storage.rules`)**
+**Intended Storage policy**
+
+The repository does not contain a Storage rules file or a Storage deploy entry in `firebase.json`. The deployed Storage policy was not verified.
 
 | Path | Read | Write / Delete |
 |---|---|---|
@@ -692,6 +686,8 @@ sequenceDiagram
 
 ### 10.3 Location details and feedback
 
+The feedback controls share one horizontal row in the app and labels can wrap. The photo area shows a labeled default image when no uploaded photo URL exists.
+
 ```
 ┌──────────────────────────────┐
 │ ‹ Location Details           │
@@ -700,8 +696,9 @@ sequenceDiagram
 │ │     LOCATION PHOTO       │ │
 │ └──────────────────────────┘ │
 │                              │
-│ Douglas College Library    ☆ │
+│ Douglas College Library      │
 │ 700 Royal Avenue             │
+│ [ ☆ ] [ WALKING DIRECTIONS ] │
 │                              │
 │ Seat beside socket: Yes      │
 │ Status: Available            │
@@ -710,9 +707,8 @@ sequenceDiagram
 │ the second floor.            │
 │                              │
 │ Was the outlet working?      │
-│ [ ✓ WORKING ] [ ✕ NOT WORKING]
-│                              │
-│ [ REPORT A PROBLEM ]         │
+│ [Working] [Not working]     │
+│ [Report] shares the row     │
 └──────────────────────────────┘
 ```
 
@@ -835,14 +831,14 @@ Work is divided **by feature**. Each member owns a feature end to end, from the 
 
 ### 11.3 Alex Kim — Authentication, mode selection, Finder, favourites, and feedback
 
-Status checked against the current working tree on 2026-11-14. Finder list and details currently use `SampleLocations`; favourite selections are temporary, and sample feedback does not write to Firestore. **Implemented** means present in source, not verified at runtime. Firestore rules and indexes files are absent from this repository; deployed backend configuration was not inspected. Android Studio and Firebase testing remain outstanding.
+Implementation status reflects dev commit `d1f2d1e`. Firestore rules and indexes are checked in. Deployed Firebase configuration and Android Studio runtime results were not verified for this revision.
 
 #### Firebase Authentication and mode selection
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
 | `ui/auth/WelcomeFragment.java` | Provide navigation to registration and login. | Implemented: login/register navigation and automatic navigation for signed-in users. |
-| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. | Implemented in code: Finder and Contributor navigation and sign-out; Finder opens the sample-data list. |
+| `ui/ModeSelectionFragment.java` and `fragment_mode_selection.xml` | Implement switching between Finder Mode and Contributor Mode. | Implemented in code: Finder and Contributor navigation and sign-out; Finder opens the live locations list. |
 | `ui/auth/LoginFragment.java` and `fragment_login.xml` | Sign users in with Firebase email/password authentication. | Implemented: email/password validation, Firebase sign-in, loading/error feedback, and navigation. |
 | `ui/auth/RegisterFragment.java` and `fragment_register.xml` | Create Firebase accounts and validate registration input. | Implemented: email, password length, and confirmation validation; Firebase registration and navigation. |
 | `data/firebase/AuthRepository.java` | Wrap sign-in, registration, sign-out, current-user, and UID operations. Sign-out first removes this device's FCM token and then calls back. | Implemented: registration, sign-in, sign-out, current-user, and UID wrappers. |
@@ -851,21 +847,21 @@ Status checked against the current working tree on 2026-11-14. Finder list and d
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
-| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. | Not started: fragment and layout are absent. |
-| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Partial: sample-data RecyclerView, ArrayList-backed adapter, search, combined filters, favourite stars, loading/empty states, and details navigation are implemented. Live Firestore reads, persisted favourites, and map/list switching remain. |
+| `ui/map/MapFragment.java` and `fragment_map.xml` | Display locations as Google Map markers and open marker information. | Implemented: Google Maps markers, a selected-location preview, and navigation to details. |
+| `ui/finder/FindLocationsFragment.java` and `LocationAdapter.java` | Implement the Finder list, map/list switching, and the favourite star. | Implemented: Firestore-backed RecyclerView, search and combined filters, persisted favourites, loading and empty states, details navigation, and map/list switching. |
 | `util/LocationFilter.java` | Client-side text search and seat, availability, and favourites filters (section 4.6). | Implemented: case-insensitive contains search across name, address, and neighbourhood using Locale.ROOT; combined seat, availability, and favourites filters; null optional fields and blank queries supported. Runtime verification remains. |
-| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Partial: sample details and layout, missing-location message, temporary favourite toggle synchronized with the list, and Working/Not Working/Report navigation with locationId and feedback-type selection are implemented. Live reads, persisted favourites, and photo integration remain. |
-| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.8). | Not started: repository and stale-favourite cleanup are absent. |
+| `ui/finder/LocationDetailFragment.java` | Display location information, the favourite toggle, and feedback actions. | Implemented: Firestore lookup, uploaded or default photo, persisted favourite toggle, walking directions, and feedback navigation with the location ID and preselected type. |
+| `data/firebase/FavoriteRepository.java` | Add and remove favourites, listen to `users/{uid}/favorites`, and remove stale favourites (section 6.8). | Implemented: account-scoped favourite reads and writes. Finder removes stale references only after both snapshots come from the server and have no pending writes. |
 
 #### Feedback (submission and management)
 
 | Module or file | Responsibility | Work done |
 |---|---|---|
-| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. | Implemented in code: all four types, optional comments, locationId validation, Firebase submission path, and feedback-type preselection from details. Sample-mode submissions show a local confirmation without a Firestore write; live Finder integration and runtime verification remain. |
-| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. | Implemented in code: pending list, resolve/dismiss actions, error handling, and listener cleanup; backend rules/index and runtime verification remain. |
-| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. | Implemented in code: parent-location read, denormalized owner/name, PENDING, server timestamp, pending collection-group query, and status-only updates; backend rules/index and runtime verification remain. |
+| `ui/feedback/SubmitFeedbackFragment.java` | Create availability feedback and problem reports. | Implemented in code: all four types, optional comments, locationId validation, Firebase submission path, and feedback-type preselection from details. Runtime verification remains. |
+| `ui/feedback/FeedbackManagementFragment.java` | Show pending feedback for the contributor's locations and update review status. | Implemented in code: pending list, resolve/dismiss actions, error handling, and listener cleanup; checked-in rules and indexes support the flow. Deployment and runtime verification remain. |
+| `data/firebase/FeedbackRepository.java` | Create feedback with denormalized fields, run the collection-group query, and update review status. | Implemented in code: parent-location read, denormalized owner/name, PENDING, server timestamp, pending collection-group query, and status-only updates; checked-in rules and indexes support the flow. Deployment and runtime verification remain. |
 
-Location-read dependency: `data/firebase/LocationRepository.java` now provides `observeAllLocations()`, `getLocation(locationId)`, and `observeMyLocations(ownerUid)`, including cache/server metadata changes for the all-locations listener. Finder list and details are not yet connected to these methods. Location writes remain with Akito.
+Location-read dependency: `data/firebase/LocationRepository.java` now provides `observeAllLocations()`, `getLocation(locationId)`, and `observeMyLocations(ownerUid)`, including cache/server metadata changes for the all-locations listener. Finder list and map observe all locations and details looks up the selected ID. Location writes remain with Akito.
 
 #### Alex testing and documentation
 
@@ -883,7 +879,7 @@ These boundaries are fixed early so both members can work in parallel:
 - **Sign-in and sign-out hooks:** token registration on sign-in is handled in `MainActivity` (shared), so the login and registration screens do not change. `AuthRepository.signOut(Context, Runnable)` (Alex) calls `FcmTokenRepository` (Akito) to delete the token before `FirebaseAuth.signOut()`, and `ModeSelectionFragment` (Alex) navigates in the callback.
 - **Feedback trigger:** the Cloud Function (Akito) reads `submittedByUid`, `locationOwnerUid`, `locationName`, and `feedbackType` from feedback documents written by `FeedbackRepository` (Alex). These field names must not change without agreement.
 - **Separate adapters:** the Finder list (`LocationAdapter`, Alex) and the contributor list (`MyLocationsAdapter`, Akito) are separate classes to avoid conflicts.
-- **Test data:** until the add-location screen is ready, Alex enters sample locations in the Firebase console so Finder screens can be developed in parallel.
+- **Test data:** use contributor-created entries with and without photos and different seat and availability values to exercise Finder filters.
 
 ### 11.5 Collaboration rules
 

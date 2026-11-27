@@ -2,7 +2,6 @@ package com.example.f26_csis4175_002_g1_freecharge.ui.map;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -13,7 +12,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import com.example.f26_csis4175_002_g1_freecharge.R;
 import com.example.f26_csis4175_002_g1_freecharge.databinding.FragmentMapPickerBinding;
@@ -169,10 +167,7 @@ public class MapPickerFragment extends BaseFragment<FragmentMapPickerBinding>
 
     /** True when either precise or approximate location is allowed. */
     private boolean hasLocationPermission() {
-        return ContextCompat.checkSelfPermission(requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                || ContextCompat.checkSelfPermission(requireContext(),
-                Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return MapLocationPermission.isGranted(requireContext());
     }
 
     /**
