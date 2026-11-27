@@ -1,5 +1,7 @@
 package com.example.f26_csis4175_002_g1_freecharge.ui.map;
 
+import android.annotation.SuppressLint;
+import android.location.Location;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -20,6 +22,8 @@ import com.example.f26_csis4175_002_g1_freecharge.ui.BaseFragment;
 import com.example.f26_csis4175_002_g1_freecharge.ui.finder.FinderFilters;
 import com.example.f26_csis4175_002_g1_freecharge.util.LocationFilter;
 import com.example.f26_csis4175_002_g1_freecharge.util.PhotoLoader;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.SupportMapFragment;
@@ -28,6 +32,7 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 
@@ -50,6 +55,7 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
     private ListenerRegistration favoritesListener;
     private GoogleMap map;
     private CameraPosition camera;
+    private CancellationTokenSource initialLocationRequest;
     private Bundle filterState;
     private String selectedLocationId;
     private String loadedPhotoUrl;
@@ -124,8 +130,18 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
             if (lifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             map = googleMap;
             if (camera != null) map.moveCamera(CameraUpdateFactory.newCameraPosition(camera));
+            map.setOnCameraMoveStartedListener(reason -> {
+                if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE
+                        || reason == GoogleMap.OnCameraMoveStartedListener.REASON_API_ANIMATION) {
+                    cancelInitialLocationRequest();
+                    camera = map.getCameraPosition();
+                }
+            });
+            centerOnDevice();
             map.setOnMarkerClickListener(marker -> {
                 if (!(marker.getTag() instanceof String)) return false;
+                cancelInitialLocationRequest();
+                camera = map.getCameraPosition();
                 selectedLocationId = (String) marker.getTag();
                 showSelectedLocation();
                 return true;
@@ -166,6 +182,51 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
         });
     }
 
+    @SuppressLint("MissingPermission")
+    private void centerOnDevice() {
+        if (!MapLocationPermission.isGranted(requireContext())) return;
+
+        map.setMyLocationEnabled(true);
+        if (camera != null) return;
+
+        CancellationTokenSource request = new CancellationTokenSource();
+        initialLocationRequest = request;
+        var locationClient = LocationServices.getFusedLocationProviderClient(requireContext());
+        locationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                        request.getToken())
+                .addOnCompleteListener(current -> {
+                    if (initialLocationRequest != request) return;
+                    if (current.isSuccessful() && current.getResult() != null) {
+                        finishInitialLocation(request, current.getResult());
+                    } else if (MapLocationPermission.isGranted(requireContext())) {
+                        locationClient.getLastLocation().addOnCompleteListener(last ->
+                                finishInitialLocation(request,
+                                        last.isSuccessful() ? last.getResult() : null));
+                    } else {
+                        finishInitialLocation(request, null);
+                    }
+                });
+    }
+
+    private void finishInitialLocation(@NonNull CancellationTokenSource request,
+                                       @Nullable Location position) {
+        if (initialLocationRequest != request) return;
+        initialLocationRequest = null;
+        if (position != null) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                    new LatLng(position.getLatitude(), position.getLongitude()), LOCATION_ZOOM));
+            camera = map.getCameraPosition();
+        } else {
+            displayLocations();
+        }
+    }
+
+    private void cancelInitialLocationRequest() {
+        CancellationTokenSource request = initialLocationRequest;
+        initialLocationRequest = null;
+        if (request != null) request.cancel();
+    }
+
     private void displayLocations() {
         FragmentMapBinding b = getBinding();
         List<ChargingLocation> filtered = LocationFilter.filter(allLocations,
@@ -195,7 +256,7 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
                 first = point;
                 markerCount++;
             }
-            if (camera == null && first != null && b.mapContainer.getWidth() > 0
+            if (camera == null && initialLocationRequest == null && first != null && b.mapContainer.getWidth() > 0
                     && b.mapContainer.getHeight() > 0) {
                 // Frame the first results once; later snapshots preserve the user's camera.
                 if (markerCount == 1) {
@@ -274,13 +335,14 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
         super.onSaveInstanceState(outState);
         if (getView() != null) filterState = currentFilters();
         if (filterState != null) outState.putAll(filterState);
-        if (map != null) camera = map.getCameraPosition();
+        if (map != null && camera != null) camera = map.getCameraPosition();
         outState.putParcelable(STATE_CAMERA, camera);
         outState.putString(STATE_SELECTED, selectedLocationId);
     }
 
     @Override
     public void onDestroyView() {
+        cancelInitialLocationRequest();
         if (locationsListener != null) {
             locationsListener.remove();
             locationsListener = null;
@@ -290,7 +352,8 @@ public class MapFragment extends BaseFragment<FragmentMapBinding> {
             favoritesListener = null;
         }
         if (map != null) {
-            camera = map.getCameraPosition();
+            if (camera != null) camera = map.getCameraPosition();
+            map.setOnCameraMoveStartedListener(null);
             map.setOnMarkerClickListener(null);
             map.setOnMapClickListener(null);
             map.setOnMapLoadedCallback(null);

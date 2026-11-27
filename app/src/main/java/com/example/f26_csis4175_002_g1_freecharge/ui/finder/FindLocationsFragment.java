@@ -91,7 +91,9 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
                             b.cbAvailable.isChecked(), b.cbFavorites.isChecked()));
         });
         getParentFragmentManager().setFragmentResultListener(
-                FinderFilters.RESULT, getViewLifecycleOwner(), (key, filters) -> {
+                FinderFilters.RESULT,
+                getViewLifecycleOwner(),
+                (key, filters) -> {
                     FragmentFindLocationsBinding b = getBinding();
                     b.etSearch.setText(filters.getString(FinderFilters.QUERY, ""));
                     b.cbSeat.setChecked(filters.getBoolean(FinderFilters.SEAT));
@@ -115,38 +117,41 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
         loadFailed = false;
         allLocations.clear();
         displayLocations();
-        favoritesListener = favoriteRepository.observeFavorites(uid, (snapshot, error) -> {
-            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
-            favoritesFailed = error != null;
-            if (error != null) {
-                favoritesReady = false;
-                favoritesSnapshot = null;
-                showToast(R.string.finder_favorites_load_failed);
-            } else if (snapshot != null) {
-                favoritesReady = true;
-                favoritesSnapshot = snapshot;
-                favoriteIds.clear();
-                for (DocumentSnapshot document : snapshot.getDocuments()) {
-                    favoriteIds.add(document.getId());
+        favoritesListener = favoriteRepository.observeFavorites(
+            uid,
+            (snapshot, error) -> {
+                if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+                favoritesFailed = error != null;
+                if (error != null) {
+                    favoritesReady = false;
+                    favoritesSnapshot = null;
+                    showToast(R.string.finder_favorites_load_failed);
+                } else if (snapshot != null) {
+                    favoritesReady = true;
+                    favoritesSnapshot = snapshot;
+                    favoriteIds.clear();
+                    for (DocumentSnapshot document : snapshot.getDocuments()) {
+                        favoriteIds.add(document.getId());
+                    }
+                    cleanStaleFavorites(uid, viewLifecycle);
                 }
-                cleanStaleFavorites(uid, viewLifecycle);
-            }
-            displayLocations();
+                displayLocations();
         });
-        locationsListener = repository.observeAllLocations((snapshot, error) -> {
-            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
-            loading = false;
-            loadFailed = error != null;
-            if (error != null) {
-                locationsSnapshot = null;
-                showToast(R.string.finder_load_failed);
-            } else if (snapshot != null) {
-                locationsSnapshot = snapshot;
-                allLocations.clear();
-                allLocations.addAll(snapshot.toObjects(ChargingLocation.class));
-                cleanStaleFavorites(uid, viewLifecycle);
-            }
-            displayLocations();
+        locationsListener = repository.observeAllLocations(
+            (snapshot, error) -> {
+                if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+                loading = false;
+                loadFailed = error != null;
+                if (error != null) {
+                    locationsSnapshot = null;
+                    showToast(R.string.finder_load_failed);
+                } else if (snapshot != null) {
+                    locationsSnapshot = snapshot;
+                    allLocations.clear();
+                    allLocations.addAll(snapshot.toObjects(ChargingLocation.class));
+                    cleanStaleFavorites(uid, viewLifecycle);
+                }
+                displayLocations();
         });
     }
 
@@ -161,6 +166,7 @@ public class FindLocationsFragment extends BaseFragment<FragmentFindLocationsBin
                 b.cbFavorites.isChecked(),
                 favoriteIds);
         adapter.setItems(filtered, favoriteIds);
+
         boolean waiting = loading || (b.cbFavorites.isChecked() && !favoritesReady && !favoritesFailed);
         b.progressLoading.setVisibility(waiting ? View.VISIBLE : View.GONE);
         b.rvLocations.setVisibility(!waiting && !filtered.isEmpty() ? View.VISIBLE : View.GONE);

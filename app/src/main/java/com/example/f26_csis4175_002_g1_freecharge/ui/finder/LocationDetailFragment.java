@@ -52,6 +52,7 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         setAppBarTitle(getString(R.string.finder_detail_title));
         Bundle arguments = getArguments();
         String id = arguments == null ? null : arguments.getString("locationId");
+
         FragmentLocationDetailBinding b = getBinding();
         b.detailContent.setVisibility(View.GONE);
         b.tvMissing.setVisibility(View.GONE);
@@ -62,23 +63,26 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         favorite = false;
         favoritesReady = false;
         b.progressLoading.setVisibility(View.VISIBLE);
+
         Lifecycle viewLifecycle = getViewLifecycleOwner().getLifecycle();
-        favoritesListener = favoriteRepository.observeFavorites(uid, (snapshot, error) -> {
-            if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
-            if (error != null) {
-                favoritesReady = false;
-                showToast(R.string.finder_favorites_load_failed);
-            } else if (snapshot != null) {
-                favoritesReady = true;
-                favorite = false;
-                for (DocumentSnapshot document : snapshot.getDocuments()) {
-                    if (id.equals(document.getId())) {
-                        favorite = true;
-                        break;
+        favoritesListener = favoriteRepository.observeFavorites(
+            uid,
+            (snapshot, error) -> {
+                if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
+                if (error != null) {
+                    favoritesReady = false;
+                    showToast(R.string.finder_favorites_load_failed);
+                } else if (snapshot != null) {
+                    favoritesReady = true;
+                    favorite = false;
+                    for (DocumentSnapshot document : snapshot.getDocuments()) {
+                        if (id.equals(document.getId())) {
+                            favorite = true;
+                            break;
+                        }
                     }
                 }
-            }
-            if (location != null) updateFavorite();
+                if (location != null) updateFavorite();
         });
         repository.getLocation(id).addOnCompleteListener(task -> {
             if (viewLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
@@ -116,9 +120,12 @@ public class LocationDetailFragment extends BaseFragment<FragmentLocationDetailB
         b.tvAddress.setText(location.getAddress());
         b.tvNeighbourhood.setText(location.getNeighbourhood());
         b.tvDescription.setText(location.getDescription());
-        b.tvSeat.setText(location.getHasSeat() ? R.string.finder_seat_yes : R.string.finder_seat_no);
+        b.tvSeat.setText(location.getHasSeat()
+                ? R.string.finder_seat_yes
+                : R.string.finder_seat_no);
         b.tvAvailability.setText(location.isAvailable()
-                ? R.string.finder_available : R.string.finder_unavailable);
+                ? R.string.finder_available
+                : R.string.finder_unavailable);
         updateFavorite();
         b.btnFavorite.setOnClickListener(v -> {
             String uid = requireLogin();
