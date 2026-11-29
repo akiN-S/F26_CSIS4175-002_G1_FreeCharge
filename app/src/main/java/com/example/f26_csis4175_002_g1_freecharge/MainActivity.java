@@ -111,7 +111,11 @@ public class MainActivity extends AppCompatActivity {
         super.onStop();
     }
 
-    // Opened by tapping a notification while MainActivity was already running.
+    /*
+     * Called by the Android system (not by our code) when a notification is tapped while
+     * MainActivity already exists. Because the PendingIntent uses SINGLE_TOP | CLEAR_TOP,
+     * the existing activity is reused and receives the new intent here instead of onCreate().
+     */
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
@@ -147,16 +151,20 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Clear the whole back stack, then push screens one by one so the Back button
+        // works the same as when the user navigates there normally.
         NavOptions clearBackStack = new NavOptions.Builder()
                 .setPopUpTo(R.id.nav_graph, true)
                 .build();
 
         if (auth.getCurrentUser() == null) {
+            // Welcome → Login (Back from Login returns to Welcome, not out of the app)
             navController.navigate(R.id.welcomeFragment, null, clearBackStack);
             navController.navigate(R.id.loginFragment);
             return;
         }
 
+        // Mode selection → Contributor dashboard → Feedback management (only the last is shown)
         navController.navigate(R.id.modeSelectionFragment, null, clearBackStack);
         navController.navigate(R.id.contributorDashboardFragment);
         navController.navigate(R.id.feedbackManagementFragment);

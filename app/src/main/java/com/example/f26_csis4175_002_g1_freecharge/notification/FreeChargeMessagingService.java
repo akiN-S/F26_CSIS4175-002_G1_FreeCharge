@@ -31,9 +31,10 @@ public class FreeChargeMessagingService extends FirebaseMessagingService {
     static final String KEY_FEEDBACK_TYPE = "feedbackType";
 
     /**
-     * Called when FCM issues a new token for this device (first launch, app data cleared,
-     * token rotation). Saves it for the signed-in user; if nobody is signed in, the token
-     * is saved later by FcmTokenRepository#registerCurrentToken() after sign-in.
+     * Called by the Firebase Messaging SDK (not by our code) when Firebase Cloud Messaging (FCM)
+     * issues a new token for this device (first launch, app data cleared, token rotation).
+     * Saves it for the signed-in user; if nobody is signed in, the token is saved later by
+     * FcmTokenRepository#registerCurrentToken() after sign-in.
      */
     @Override
     public void onNewToken(@NonNull String token) {
@@ -44,7 +45,11 @@ public class FreeChargeMessagingService extends FirebaseMessagingService {
     }
 
     /**
-     * Data messages arrive here both in the foreground and in the background.
+     * Called by the Firebase Messaging SDK (not by our code) when an FCM message arrives.
+     * Data messages arrive here whether the app is in the foreground or in the background.
+     *
+     * Similar to a started Service, but the SDK starts and stops it, and this method
+     * runs on a background thread. Keep the work short (about 20 seconds).
      */
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
