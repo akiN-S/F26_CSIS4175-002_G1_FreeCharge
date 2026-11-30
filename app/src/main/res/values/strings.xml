@@ -1,3 +1,186 @@
 <resources>
     <string name="app_name">F26_CSIS4175-002_G1_FreeCharge</string>
+    <!-- Common -->
+    <string name="switch_mode">Switch mode</string>
+
+    <!-- Contributor -->
+    <string name="contributor_dashboard_title">Contributor Dashboard</string>
+    <string name="contributor_count_placeholder">–</string>
+    <string name="contributor_my_locations_label">My locations</string>
+    <string name="contributor_pending_reports_label">Pending reports</string>
+    <string name="contributor_add_location">+ Add new location</string>
+    <string name="contributor_my_locations">My outlet locations</string>
+    <string name="contributor_review_feedback">Review feedback</string>
+    <string name="contributor_add_location_title">Add Charging Location</string>
+    <string name="contributor_edit_location_title">Edit Charging Location</string>
+    <string name="contributor_place_name_hint">Place name *</string>
+    <string name="contributor_address_hint">Address *</string>
+    <string name="contributor_neighbourhood_hint">Neighbourhood</string>
+    <string name="contributor_description_hint">Description</string>
+    <string name="contributor_location_not_selected">Location not selected *</string>
+    <string name="contributor_pick_location">Pick on Map</string>
+    <string name="contributor_has_seat">Seat beside the outlet</string>
+    <string name="contributor_available_now">Available now</string>
+    <string name="contributor_save_location">Save</string>
+    <string name="contributor_location_coordinates">%1$.6f, %2$.6f</string>
+    <string name="contributor_error_place_name_required">Enter a place name.</string>
+    <string name="contributor_error_address_required">Enter an address.</string>
+    <string name="contributor_save_success">Location saved.</string>
+    <string name="contributor_save_failed">Could not save the location. Check your connection and try again.</string>
+    <string name="contributor_location_count_failed">Could not load your locations.</string>
+    <string name="contributor_no_locations">No locations yet.\nAdd your first charging location.</string>
+    <string name="contributor_status_available">Available</string>
+    <string name="contributor_status_unavailable">Temporarily unavailable</string>
+    <string name="contributor_no_pending_reports">No pending reports</string>
+    <plurals name="contributor_pending_reports_count">
+        <item quantity="one">%d pending report</item>
+        <item quantity="other">%d pending reports</item>
+    </plurals>
+    <string name="contributor_edit">Edit</string>
+    <string name="contributor_delete">Delete</string>
+    <string name="contributor_delete_title">Delete location?</string>
+    <string name="contributor_delete_message">"%1$s", its feedback, and its photo will be permanently deleted.</string>
+    <string name="contributor_delete_success">Location deleted.</string>
+    <string name="contributor_delete_failed">Could not delete the location. Please try again.</string>
+    <string name="contributor_cancel">Cancel</string>
+    <string name="contributor_load_location_failed">Could not load the location. It may have been deleted.</string>
+    <string name="contributor_map_picker_title">Choose Location</string>
+    <string name="contributor_map_picker_hint">Tap the map to place the pin.</string>
+    <string name="contributor_map_picker_confirm">Use This Location</string>
+    <string name="contributor_error_location_required">Choose the location on the map.</string>
+    <string name="contributor_map_location_permission_denied">Location permission is off. Showing the default area.</string>
+    <string name="contributor_pending_count_failed">Failed to load pending feedback.</string>
+    <string name="contributor_location_detail_title">Location detail</string>
+    <string name="contributor_location_load_failed">Failed to load the location.</string>
+    <string name="contributor_location_not_found">This location is not available.</string>
+    <string name="contributor_edit_location">Edit location</string>
+    <string name="contributor_view_feedback">View feedback</string>
+    <string name="contributor_delete_location">Delete location</string>
+    <string name="photo_source_title">Add a photo</string>
+    <string name="photo_source_camera">Take a photo</string>
+    <string name="photo_source_gallery">Choose from gallery</string>
+    <string name="camera_unavailable">Camera is not available.</string>
+
+    <!-- Auth -->
+    <string name="title_welcome">Welcome to FreeCharge</string>
+    <string name="action_login">Log in</string>
+    <string name="action_register">Create account</string>
+    <string name="title_register">Create account</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm password</string>
+    <string name="error_email">Enter a valid email address.</string>
+    <string name="error_password_length">Use at least 6 characters.</string>
+    <string name="error_password_mismatch">Passwords do not match.</string>
+    <string name="msg_registration_success">Account created. You are now signed in.</string>
+    <string name="error_registration_failed">Could not create your account. Check your details and connection, then try again.</string>
+    <string name="title_login">Log in</string>
+    <string name="error_password_required">Enter your password.</string>
+    <string name="msg_login_success">You are now signed in.</string>
+    <string name="error_login_failed">Could not sign in. Check your email, password, and connection, then try again.</string>
+    <string name="title_mode_selection">Choose your mode</string>
+    <string name="action_finder_mode">Finder mode</string>
+    <string name="action_contributor_mode">Contributor mode</string>
+    <string name="msg_needToLogin">Please log in to continue.</string>
+    <string name="action_sign_out">Sign out</string>
+    <!-- Feedback -->
+    <string name="title_submit_feedback">Submit feedback</string>
+    <string name="feedback_type_label">Feedback type</string>
+    <string name="feedback_comment_hint">Comment (optional)</string>
+    <string name="feedback_submit_button">Submit feedback</string>
+    <string name="feedback_missing_location">Location information is missing or invalid.</string>
+    <string name="feedback_submit_success">Feedback submitted.</string>
+    <string name="feedback_submit_failed">Could not submit feedback. Check that the location still exists and try again.</string>
+    <string-array name="feedback_type_options">
+        <item>Working</item>
+        <item>Not working</item>
+        <item>Outlet removed</item>
+        <item>Wrong information</item>
+    </string-array>
+    <string name="title_feedback_management">Review feedback</string>
+    <string name="feedback_no_pending">No pending feedback.</string>
+    <string name="feedback_load_failed">Could not load feedback. Please reopen this screen to try again.</string>
+    <string name="feedback_review_success">Feedback updated.</string>
+    <string name="feedback_review_failed">Could not update feedback. Please try again.</string>
+    <string name="feedback_resolve">Resolve</string>
+    <string name="feedback_dismiss">Dismiss</string>
+    <string name="feedback_type_working">Working</string>
+    <string name="feedback_type_not_working">Not working</string>
+    <string name="feedback_type_removed">Outlet removed</string>
+    <string name="feedback_type_wrong_information">Wrong information</string>
+    <string name="feedback_type_unknown">Unknown feedback type</string>
+    <!-- Finder -->
+    <string name="finder_title">Find outlets</string>
+    <string name="finder_sample_notice">Sample locations. Favourite selections are temporary.</string>
+    <string name="finder_search_hint">Search name, address or neighbourhood</string>
+    <string name="finder_filter_seat">Seat available</string>
+    <string name="finder_filter_available">Available outlets only</string>
+    <string name="finder_filter_favorites">Favourites only</string>
+    <string name="finder_loading">Loading locations</string>
+    <string name="finder_empty">No matching locations. Try changing your search or filters.</string>
+    <string name="finder_seat_yes">Seat: Yes</string>
+    <string name="finder_seat_no">Seat: No</string>
+    <string name="finder_available">Available</string>
+    <string name="finder_unavailable">Currently unavailable</string>
+    <string name="finder_star_on">★</string>
+    <string name="finder_star_off">☆</string>
+    <string name="finder_add_favorite">Add %1$s to favourites</string>
+    <string name="finder_remove_favorite">Remove %1$s from favourites</string>
+    <string name="finder_sample_library">Sample Library</string>
+    <string name="finder_sample_library_address">100 Example Street</string>
+    <string name="finder_sample_centre">Sample Community Centre</string>
+    <string name="finder_sample_centre_address">200 Example Avenue</string>
+    <string name="finder_sample_lobby">Sample Public Lobby</string>
+    <string name="finder_sample_lobby_address">300 Example Road</string>
+    <string name="finder_sample_downtown">Downtown</string>
+    <string name="finder_sample_uptown">Uptown</string>
+    <string name="finder_detail_title">Location details</string>
+    <string name="finder_detail_missing">Location not found. Return to the list and choose a location.</string>
+    <string name="finder_sample_description">Sample outlet near the seating area. Details are for demonstration only.</string>
+    <string name="finder_working">Working</string>
+    <string name="finder_not_working">Not working</string>
+    <string name="finder_report">Report a problem</string>
+    <string name="map_test_title">Test map connection</string>
+    <string name="map_test_waiting">Waiting for Google Maps… If tiles stay blank, check your connection and Maps authorization in Logcat.</string>
+    <string name="map_test_ready">Map SDK ready. Waiting for map tiles…</string>
+    <string name="map_test_loaded">Map loaded. Confirm streets and the New Westminster marker are visible.</string>
+    <string name="map_test_marker">New Westminster</string>
+    <string name="map_test_back">Back to modes</string>
+    <string name="finder_load_failed">Could not load locations. Check your connection and reopen Finder.</string>
+    <string name="finder_detail_load_failed">Could not load this location. Return to the list and try again.</string>
+    <string name="finder_favorite_save_failed">Could not update your favourite. Please try again.</string>
+    <string name="finder_favorites_load_failed">Could not load favourites. Reopen Finder to try again.</string>
+    <string name="finder_favorites_cleanup_failed">Could not remove outdated favourites. Please try again later.</string>
+    <string name="finder_map_title">Outlet map</string>
+    <string name="finder_show_map">Map</string>
+    <string name="finder_show_list">List</string>
+    <string name="finder_map_failed">Could not open the map. Return to the list and try again.</string>
+    <string name="finder_photo_unavailable">Photo unavailable</string>
+    <string name="finder_photo_description">Photo of %1$s</string>
+    <string name="finder_view_details">View details</string>
+    <string name="finder_close_location">Close</string>
+    <string name="finder_walking_directions">Walking directions</string>
+    <string name="finder_walking_directions_failed">Could not open walking directions.</string>
+    <string name="finder_default_photo">Default photo</string>
+    <string name="finder_default_photo_description">Default photo of a generic wall outlet</string>
+    <!-- Photo -->
+    <string name="photo_choose">Choose Photo</string>
+    <string name="photo_preview_description">Photo of the charging location</string>
+    <string name="photo_error_not_image">Choose an image file.</string>
+    <string name="photo_error_too_large">Choose an image smaller than 5 MB.</string>
+    <string name="photo_error_unreadable">Could not read the selected image.</string>
+    <string name="photo_upload_failed">Could not upload the photo. Check your connection and try again.</string>
+    <string name="photo_picker_unavailable">No app is available to choose a photo.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_feedback_name">Feedback on your locations</string>
+    <string name="notification_channel_feedback_description">Alerts when a Finder submits feedback on a location you added.</string>
+    <string name="notification_feedback_title">New feedback</string>
+    <string name="notification_feedback_text">%1$s: %2$s</string>
+    <string name="notification_feedback_unknown_location">Your location</string>
+    <string name="notification_feedback_type_working">Working</string>
+    <string name="notification_feedback_type_not_working">Not working</string>
+    <string name="notification_feedback_type_outlet_removed">Outlet removed</string>
+    <string name="notification_feedback_type_wrong_information">Wrong information</string>
+    <string name="notification_feedback_type_unknown">New report</string>
 </resources>
