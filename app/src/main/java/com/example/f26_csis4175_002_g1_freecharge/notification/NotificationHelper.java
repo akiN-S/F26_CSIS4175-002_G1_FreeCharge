@@ -164,6 +164,10 @@ public final class NotificationHelper {
     // Tap handling
     // ---------------------------------------------------------------------------------
 
+    /**
+     * Wraps the Intent in a PendingIntent so the system can open MainActivity on our behalf
+     * when the notification is tapped, even if the app is not running.
+     */
     @NonNull
     private static PendingIntent createOpenFeedbackIntent(@NonNull Context context,
                                                           @Nullable String locationId,
@@ -176,6 +180,11 @@ public final class NotificationHelper {
         // Reuse the running MainActivity (onNewIntent) instead of stacking a new one.
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
+        // requestCode: a different value per notification. PendingIntents with the same
+        // requestCode and Intent are treated as one (extras are not compared), so older
+        // notifications would open the newest locationId.
+        // FLAG_UPDATE_CURRENT: replace the extras if the same PendingIntent already exists.
+        // FLAG_IMMUTABLE: other apps cannot modify the Intent (required on Android 12+).
         return PendingIntent.getActivity(
                 context,
                 requestCode,
